@@ -1,0 +1,6 @@
+{
+  "name": "Chop Express",
+  "description": "Lagos-first Nigerian event and corporate catering specializing in Item 7 mastery, live small chops, and full party food affairs across 26 Lagos neighborhoods.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
