@@ -1,14 +1,13 @@
 'use client';
 
 import React, { Suspense, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, CheckCircle2, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import type { LagosLocation } from '@/src/data/lagosLocations';
-import { getLocationsByCluster } from '@/src/data/lagosLocations';
-import { CULINARY_IMAGES } from '@/src/lib/culinaryAssets';
-import { TIER_PRICING, buildWhatsAppLink, formatNaira } from '@/src/config/site';
+import { formatNaira } from '@/src/config/site';
+import { useStorefront } from '@/src/context/StorefrontContext';
+import SmartImage from './SmartImage';
 import TopBar from './TopBar';
 import QuoteEstimator from './QuoteEstimator';
 import GlobalFooter from './GlobalFooter';
@@ -18,24 +17,35 @@ interface CityLandingClientProps {
   location: LagosLocation;
 }
 
-function CityLandingInner({ location }: CityLandingClientProps) {
+function CityLandingInner({ location: initialLocation }: CityLandingClientProps) {
+  const {
+    tierPricing,
+    getLocationBySlugLive,
+    getLocationsByClusterLive,
+    getAssetForSlot,
+    buildWhatsAppUrl,
+  } = useStorefront();
+
+  const location = getLocationBySlugLive(initialLocation.slug) || initialLocation;
+
   const searchParams = useSearchParams();
   const adMode = searchParams.get('ad') === 'true';
   const [modalOpen, setModalOpen] = useState(false);
 
-  const recommendedTier = TIER_PRICING[location.recommendedPackage.tier];
-  const siblingLocations = getLocationsByCluster(location.cluster).filter(
+  const recommendedTier = tierPricing[location.recommendedPackage.tier];
+  const siblingLocations = getLocationsByClusterLive(location.cluster).filter(
     (l) => l.slug !== location.slug
   );
 
-  const heroImage =
+  const heroImageKey =
     location.cluster === 'Island Luxury & Corporate'
-      ? CULINARY_IMAGES.owambeHospitality
+      ? 'owambeHospitality'
       : location.cluster === 'Mainland Prime & Owambe'
-        ? CULINARY_IMAGES.heroJollof
+        ? 'heroJollof'
         : location.cluster === 'West & Commercial Mainland'
-          ? CULINARY_IMAGES.traditionalSwallow
-          : CULINARY_IMAGES.asunGrill;
+          ? 'traditionalSwallow'
+          : 'asunGrill';
+  const heroImage = getAssetForSlot(heroImageKey);
 
   const scrollToEstimator = () => {
     const el = document.getElementById('city-quote-estimator');
@@ -44,27 +54,27 @@ function CityLandingInner({ location }: CityLandingClientProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-[#141210]">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#191817]">
       <TopBar adMode={adMode} onOpenQuote={scrollToEstimator} />
 
       <main>
         {/* Local Hero Section */}
-        <section className="adire-weave-light border-b border-[#141210]/10 py-12 sm:py-16">
+        <section className="adire-weave-light border-b border-[#191817]/10 py-12 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid items-stretch gap-10 lg:grid-cols-12">
               <div className="flex flex-col justify-between gap-6 lg:col-span-6">
                 <div>
-                  <div className="text-xs font-semibold text-[#C83E1D]">
+                  <div className="text-xs font-semibold text-[#C24D00]">
                     <span>{location.cluster}</span>
                     <span aria-hidden="true"> · </span>
                     <span>{location.name}, Lagos</span>
                   </div>
 
-                  <h1 className="mt-3 font-display text-[clamp(2.15rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#141210] [text-wrap:balance]">
+                  <h1 className="mt-3 font-display text-[clamp(2.15rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#191817] [text-wrap:balance]">
                     {location.heroHeadline}
                   </h1>
 
-                  <p className="mt-4 text-base leading-relaxed text-[#5C534A]">
+                  <p className="mt-4 text-base leading-relaxed text-[#57514B]">
                     {location.localIntro}
                   </p>
 
@@ -72,19 +82,19 @@ function CityLandingInner({ location }: CityLandingClientProps) {
                     <button
                       type="button"
                       onClick={scrollToEstimator}
-                      className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[#C83E1D] px-5 py-3 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#A83115]"
+                      className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-5 py-3 text-sm font-bold text-[#191817] transition-colors hover:bg-[#E07010]"
                     >
                       Get {location.name} Quote
                       <ArrowRight className="h-4 w-4" />
                     </button>
 
                     <a
-                      href={buildWhatsAppLink(
+                      href={buildWhatsAppUrl(
                         `Hello Chop Express! I want to book catering in ${location.name}, Lagos (${location.recommendedPackage.name}).`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-[#141210]/20 bg-white px-5 py-3 text-sm font-semibold text-[#141210] transition-colors hover:border-[#141210]"
+                      className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-white px-5 py-3 text-sm font-semibold text-[#191817] transition-colors hover:border-[#F58220]"
                     >
                       <MessageCircle className="h-4 w-4 text-[#1B4D3E]" />
                       WhatsApp {location.name} Desk
@@ -93,11 +103,11 @@ function CityLandingInner({ location }: CityLandingClientProps) {
                 </div>
 
                 {/* Nearby Landmarks & Axes */}
-                <div className="border-t border-[#141210]/10 pt-5">
-                  <p className="text-xs font-semibold text-[#141210]">
+                <div className="border-t border-[#191817]/10 pt-5">
+                  <p className="text-xs font-semibold text-[#191817]">
                     Active {location.name} Venues &amp; Corridors Served
                   </p>
-                  <p className="mt-1.5 text-sm text-[#5C534A]">
+                  <p className="mt-1.5 text-sm text-[#57514B]">
                     {location.landmarkVenues.join(' · ')}
                   </p>
                 </div>
@@ -116,30 +126,30 @@ function CityLandingInner({ location }: CityLandingClientProps) {
                     />
                   </div>
                 ) : (
-                  <div className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#141210]/15 bg-[#141210] text-[#FAF6F0]">
+                  <div className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#191817]/15 bg-[#191817] text-[#FAF7F2]">
                     <div className="relative min-h-[280px] flex-1">
-                      <Image
+                      <SmartImage
                         src={heroImage.src}
+                        fallbackSrc={heroImage.fallbackSrc}
                         alt={`${location.name} catering — ${heroImage.alt}`}
                         fill
                         priority
                         sizes="(max-width: 1024px) 100vw, 50vw"
                         className="object-cover"
-                        referrerPolicy="no-referrer"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#141210] via-[#141210]/30 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#191817] via-[#191817]/30 to-transparent" />
                     </div>
                     <div className="p-6">
-                      <div className="flex items-center justify-between text-xs text-[#F4A21D]">
+                      <div className="flex items-center justify-between text-xs text-[#F58220]">
                         <span>Recommended for {location.name}</span>
                         <span className="font-mono-tabular">
                           From {formatNaira(recommendedTier.minPerGuestNgn)} / guest
                         </span>
                       </div>
-                      <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FAF6F0]">
+                      <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FAF7F2]">
                         {location.recommendedPackage.name}
                       </h2>
-                      <p className="mt-2 text-sm text-[#BEB4A7]">
+                      <p className="mt-2 text-sm text-[#C5BCB2]">
                         {location.recommendedPackage.highlight}
                       </p>
                     </div>
@@ -154,41 +164,41 @@ function CityLandingInner({ location }: CityLandingClientProps) {
         <section className="py-14 sm:py-20">
           <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="space-y-6 lg:col-span-7">
-              <div className="rounded-2xl border border-[#141210]/10 bg-white p-6 sm:p-8">
+              <div className="rounded-2xl border border-[#191817]/10 bg-white p-6 sm:p-8">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#1B4D3E]">
                   <ShieldCheck className="h-4 w-4" />
                   <span>{location.name} Dispatch &amp; Gate-Pass Protocol</span>
                 </div>
-                <h2 className="mt-2 font-display text-2xl font-semibold text-[#141210]">
+                <h2 className="mt-2 font-display text-2xl font-semibold text-[#191817]">
                   Built around {location.name} traffic and venue clearance.
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#5C534A]">
+                <p className="mt-3 text-sm leading-relaxed text-[#57514B]">
                   {location.logisticsNote}
                 </p>
               </div>
 
               {/* Verified Local Testimonial */}
-              <div className="rounded-2xl border border-[#141210]/10 bg-[#F3EDE3] p-6 sm:p-8">
-                <p className="text-xs font-semibold text-[#C83E1D]">
+              <div className="rounded-2xl border border-[#191817]/10 bg-[#F2ECE4] p-6 sm:p-8">
+                <p className="text-xs font-semibold text-[#C24D00]">
                   Verified Client Outcome · {location.testimonial.eventType}
                 </p>
-                <blockquote className="mt-3 font-display text-xl font-medium leading-snug text-[#141210]">
+                <blockquote className="mt-3 font-display text-xl font-medium leading-snug text-[#191817]">
                   “{location.testimonial.quote}”
                 </blockquote>
-                <p className="mt-4 text-sm font-semibold text-[#141210]">
+                <p className="mt-4 text-sm font-semibold text-[#191817]">
                   — {location.testimonial.author}
                 </p>
               </div>
 
               {/* Local FAQ */}
-              <div className="rounded-2xl border border-[#141210]/10 bg-white p-6 sm:p-8">
-                <p className="text-xs font-semibold text-[#C83E1D]">
+              <div className="rounded-2xl border border-[#191817]/10 bg-white p-6 sm:p-8">
+                <p className="text-xs font-semibold text-[#C24D00]">
                   Common Question in {location.name}
                 </p>
-                <h3 className="mt-2 font-display text-xl font-semibold text-[#141210]">
+                <h3 className="mt-2 font-display text-xl font-semibold text-[#191817]">
                   {location.localFaq.question}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#5C534A]">
+                <p className="mt-2 text-sm leading-relaxed text-[#57514B]">
                   {location.localFaq.answer}
                 </p>
               </div>
@@ -197,25 +207,25 @@ function CityLandingInner({ location }: CityLandingClientProps) {
             {/* Embedded Quote Estimator (when not already in adMode hero) */}
             <div className="lg:col-span-5">
               {adMode ? (
-                <div className="rounded-2xl border border-[#141210]/10 bg-[#141210] p-6 text-[#FAF6F0] sm:p-8">
-                  <p className="text-xs font-semibold text-[#F4A21D]">
+                <div className="rounded-2xl border border-[#191817]/10 bg-[#191817] p-6 text-[#FAF7F2] sm:p-8">
+                  <p className="text-xs font-semibold text-[#F58220]">
                     {location.recommendedPackage.tier} Featured Offer
                   </p>
                   <h3 className="mt-2 font-display text-2xl font-semibold">
                     {location.recommendedPackage.name}
                   </h3>
-                  <p className="mt-2 text-sm text-[#BEB4A7]">
+                  <p className="mt-2 text-sm text-[#C5BCB2]">
                     {location.recommendedPackage.highlight}
                   </p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-[#FAF6F0]">
+                  <ul className="mt-6 space-y-2.5 text-sm text-[#FAF7F2]">
                     {recommendedTier.highlights.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#F4A21D]" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#F58220]" />
                         <span>{item}</span>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-6 border-t border-white/10 pt-4 font-mono-tabular text-sm text-[#F4A21D]">
+                  <p className="mt-6 border-t border-white/10 pt-4 font-mono-tabular text-sm text-[#F58220]">
                     From {formatNaira(recommendedTier.minPerGuestNgn)} per guest (50+ guests)
                   </p>
                 </div>
@@ -236,9 +246,9 @@ function CityLandingInner({ location }: CityLandingClientProps) {
 
         {/* Nearby Hubs in Cluster (hidden in ?ad=true Campaign Mode to eliminate exit leaks) */}
         {!adMode && siblingLocations.length > 0 && (
-          <section className="border-t border-[#141210]/10 bg-[#F3EDE3] py-12">
+          <section className="border-t border-[#191817]/10 bg-[#F2ECE4] py-12">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <p className="text-xs font-semibold text-[#C83E1D]">
+              <p className="text-xs font-semibold text-[#C24D00]">
                 Nearby Lagos Areas in {location.cluster}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
@@ -246,9 +256,9 @@ function CityLandingInner({ location }: CityLandingClientProps) {
                   <Link
                     key={sib.slug}
                     href={`/catering/${sib.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#141210]/12 bg-white px-3.5 py-2 text-xs font-semibold text-[#141210] transition-colors hover:border-[#C83E1D] hover:text-[#C83E1D]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#191817]/12 bg-white px-3.5 py-2 text-xs font-semibold text-[#191817] transition-colors hover:border-[#F58220] hover:text-[#C24D00]"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-[#C83E1D]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#C24D00]" />
                     Catering in {sib.name}
                   </Link>
                 ))}
@@ -284,7 +294,7 @@ export default function CityLandingClient({ location }: CityLandingClientProps) 
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAF6F0] px-6 py-20 text-center text-sm text-[#5C534A]">
+        <div className="min-h-screen bg-[#FAF7F2] px-6 py-20 text-center text-sm text-[#57514B]">
           Loading {location.name} catering experience...
         </div>
       }

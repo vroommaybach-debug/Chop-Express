@@ -1,0 +1,157 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, MapPin, Search } from 'lucide-react';
+import TopBar from './TopBar';
+import GlobalFooter from './GlobalFooter';
+import QuoteEstimator, { type QuotePrefill } from './QuoteEstimator';
+import { LOCATION_CLUSTERS, type LocationCluster } from '@/src/data/lagosLocations';
+import { useStorefront } from '@/src/context/StorefrontContext';
+
+export default function CateringHubClient() {
+  const { locations, getLocationsByClusterLive } = useStorefront();
+  const [activeCluster, setActiveCluster] = useState<'All' | LocationCluster>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quotePrefill, setQuotePrefill] = useState<QuotePrefill | undefined>(undefined);
+
+  const openQuote = (prefill?: QuotePrefill) => {
+    setQuotePrefill(prefill);
+    setQuoteOpen(true);
+  };
+
+  const baseList =
+    activeCluster === 'All' ? locations : getLocationsByClusterLive(activeCluster);
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = q
+    ? baseList.filter(
+        (loc) =>
+          loc.name.toLowerCase().includes(q) ||
+          loc.landmarkVenues.some((v) => v.toLowerCase().includes(q)) ||
+          loc.cluster.toLowerCase().includes(q)
+      )
+    : baseList;
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#191817]">
+      <TopBar onOpenQuote={() => openQuote()} />
+
+      <main>
+        <section className="adire-weave-light border-b border-[#191817]/10 py-14 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <p className="text-xs font-semibold text-[#C24D00]">
+              Lagos-Wide Dispatch · {locations.length} Active Neighborhood Hubs
+            </p>
+            <h1 className="mt-2 max-w-3xl font-display text-3xl font-bold tracking-tight text-[#191817] sm:text-5xl [text-wrap:balance]">
+              Event Catering &amp; Item 7 Coverage Across Island and Mainland Lagos.
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57514B]">
+              Choose your neighborhood below to inspect local estate clearance notes, recommended
+              Item 7 menus, and direct thermal dispatch availability.
+            </p>
+
+            {/* Filter & Search Bar */}
+            <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap gap-2">
+                {(['All', ...LOCATION_CLUSTERS] as const).map((cluster) => (
+                  <button
+                    key={cluster}
+                    type="button"
+                    onClick={() => setActiveCluster(cluster)}
+                    className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      activeCluster === cluster
+                        ? 'bg-[#F58220] font-bold text-[#191817]'
+                        : 'border border-[#191817]/12 bg-white text-[#57514B] hover:text-[#191817]'
+                    }`}
+                  >
+                    {cluster}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full lg:w-72">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57514B]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Lekki, Ikeja, Admiralty..."
+                  aria-label="Search Lagos neighborhoods"
+                  className="w-full rounded-lg border border-[#191817]/15 bg-white py-2 pl-9 pr-3 text-sm text-[#191817] focus:border-[#F58220] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((loc) => (
+                <article
+                  key={loc.slug}
+                  className="flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-6"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-[#57514B]">{loc.cluster}</span>
+                      <span className="font-semibold text-[#1B4D3E]">
+                        {loc.recommendedPackage.tier}
+                      </span>
+                    </div>
+                    <h2 className="mt-2 flex items-center gap-1.5 font-display text-2xl font-semibold text-[#191817]">
+                      <MapPin className="h-4 w-4 shrink-0 text-[#C24D00]" />
+                      {loc.name}
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-[#57514B]">
+                      {loc.heroHeadline}
+                    </p>
+                    <p className="mt-3 text-xs text-[#57514B]">
+                      Venues: {loc.landmarkVenues.slice(0, 3).join(' · ')}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 flex items-center justify-between border-t border-[#191817]/10 pt-4 text-xs">
+                    <Link
+                      href={`/catering/${loc.slug}`}
+                      className="inline-flex items-center gap-1 font-semibold text-[#C24D00] hover:underline underline-offset-4"
+                    >
+                      View {loc.name} Page
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openQuote({
+                          citySlug: loc.slug,
+                          tier: loc.recommendedPackage.tier,
+                        })
+                      }
+                      className="font-semibold text-[#191817] hover:text-[#C24D00]"
+                    >
+                      Quick Quote
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <GlobalFooter
+        onOpenQuote={() => openQuote()}
+        onBookTasting={() => openQuote({ tastingSession: true })}
+      />
+
+      <QuoteEstimator
+        key={JSON.stringify(quotePrefill) || 'hub'}
+        mode="modal"
+        isOpen={quoteOpen}
+        onClose={() => setQuoteOpen(false)}
+        prefill={quotePrefill}
+      />
+    </div>
+  );
+}

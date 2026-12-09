@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { SITE_CONFIG } from '@/src/config/site';
+import AppProviders from '@/src/components/AppProviders';
 import './globals.css';
 
 const fraunces = Fraunces({
@@ -72,6 +73,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.siteUrl),
   title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
+  icons: {
+    icon: SITE_CONFIG.logoUrl,
+    apple: SITE_CONFIG.logoUrl,
+  },
   alternates: {
     canonical: '/',
   },
@@ -81,11 +86,20 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_NG',
     siteName: SITE_CONFIG.brandName,
+    images: [
+      {
+        url: SITE_CONFIG.logoUrl,
+        width: 410,
+        height: 240,
+        alt: `${SITE_CONFIG.brandName} brand mark`,
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
+    images: [SITE_CONFIG.logoUrl],
   },
 };
 
@@ -99,8 +113,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: EXTENSION_GUARD_SCRIPT }} />
       </head>
-      <body suppressHydrationWarning className="bg-[#FAF6F0] text-[#141210] antialiased">
-        {children}
+      <body suppressHydrationWarning className="bg-[#FAF7F2] text-[#191817] antialiased">
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

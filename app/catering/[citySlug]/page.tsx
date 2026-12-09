@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import CityLandingClient from '@/src/components/CityLandingClient';
 import { LAGOS_LOCATIONS, getLocationBySlug } from '@/src/data/lagosLocations';
 import { buildLocationJsonLd, getCanonicalUrl } from '@/src/utils/seo';
@@ -9,13 +9,16 @@ interface CityPageProps {
   params: Promise<{ citySlug: string }>;
 }
 
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
   return LAGOS_LOCATIONS.map((loc) => ({ citySlug: loc.slug }));
 }
 
 export async function generateMetadata({ params }: CityPageProps): Promise<Metadata> {
   const { citySlug } = await params;
-  const location = getLocationBySlug(citySlug);
+  const normalizedSlug = decodeURIComponent(citySlug).trim().toLowerCase();
+  const location = getLocationBySlug(normalizedSlug);
   if (!location) {
     return {
       title: 'Lagos Catering Area Not Found | Chop Express',
@@ -47,10 +50,15 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
 export default async function CityCateringPage({ params }: CityPageProps) {
   const { citySlug } = await params;
-  const location = getLocationBySlug(citySlug);
+  const normalizedSlug = decodeURIComponent(citySlug).trim().toLowerCase();
+  const location = getLocationBySlug(normalizedSlug);
 
   if (!location) {
     notFound();
+  }
+
+  if (citySlug !== location.slug) {
+    redirect(`/catering/${location.slug}`);
   }
 
   const jsonLdBlocks = buildLocationJsonLd(location);

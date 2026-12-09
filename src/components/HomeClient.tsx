@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, CalendarCheck, ChevronRight, MapPin } from 'lucide-react';
@@ -11,12 +10,10 @@ import MenuExplorer from './MenuExplorer';
 import PortfolioGrid from './PortfolioGrid';
 import GlobalFooter from './GlobalFooter';
 import StickyMobileBar from './StickyMobileBar';
-import { CULINARY_IMAGES, type CulinaryImageKey } from '@/src/lib/culinaryAssets';
-import {
-  LOCATION_CLUSTERS,
-  getLocationsByCluster,
-  type LocationCluster,
-} from '@/src/data/lagosLocations';
+import SmartImage from './SmartImage';
+import { type CulinaryImageKey } from '@/src/lib/culinaryAssets';
+import { LOCATION_CLUSTERS, type LocationCluster } from '@/src/data/lagosLocations';
+import { useStorefront } from '@/src/context/StorefrontContext';
 
 type AlignmentPillar = 'flavor' | 'timing' | 'presentation';
 
@@ -61,6 +58,8 @@ const PROOF_METRICS = [
 ];
 
 export default function HomeClient() {
+  const { siteSettings, getAssetForSlot, getLocationsByClusterLive } = useStorefront();
+
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [quotePrefill, setQuotePrefill] = useState<QuotePrefill | undefined>(undefined);
   const [activePillar, setActivePillar] = useState<AlignmentPillar>('flavor');
@@ -75,51 +74,50 @@ export default function HomeClient() {
 
   const currentPillar =
     ALIGNMENT_PILLARS.find((p) => p.id === activePillar) || ALIGNMENT_PILLARS[0];
-  const currentPillarImage = CULINARY_IMAGES[currentPillar.imageKey];
-  const clusterLocations = getLocationsByCluster(activeCluster);
+  const heroVisual = getAssetForSlot('heroJollof', siteSettings.heroImageUrl);
+  const currentPillarImage = getAssetForSlot(currentPillar.imageKey);
+  const clusterLocations = getLocationsByClusterLive(activeCluster);
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-[#141210]">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#191817]">
       <TopBar onOpenQuote={() => openQuoteWithPrefill()} />
 
       <main>
         {/* FULL-IMAGE EDITORIAL HERO — HOT NIGERIAN PARTY DISH */}
-        <section className="relative overflow-hidden bg-[#141210] text-[#FAF6F0]">
+        <section className="relative overflow-hidden bg-[#191817] text-[#FAF7F2]">
           <div className="relative min-h-[540px] sm:min-h-[600px] lg:min-h-[640px]">
-            <Image
-              src={CULINARY_IMAGES.heroJollof.src}
-              alt={CULINARY_IMAGES.heroJollof.alt}
+            <SmartImage
+              src={heroVisual.src}
+              fallbackSrc={heroVisual.fallbackSrc}
+              alt={heroVisual.alt}
               fill
               priority
               sizes="100vw"
               className="object-cover object-center"
-              referrerPolicy="no-referrer"
             />
             {/* Measured multi-stop scrim for guaranteed WCAG AA legibility */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#141210]/92 via-[#141210]/70 to-[#141210]/25" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#141210]/85 via-transparent to-[#141210]/30" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#191817]/92 via-[#191817]/72 to-[#191817]/25" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#191817]/85 via-transparent to-[#191817]/30" />
 
             <div className="relative z-10 mx-auto flex min-h-[540px] max-w-7xl flex-col justify-between px-4 py-12 sm:min-h-[600px] sm:px-6 sm:py-16 lg:min-h-[640px] lg:px-8">
               <div className="max-w-2xl pt-4 sm:pt-8">
-                <p className="text-xs font-semibold tracking-wide text-[#F4A21D]">
-                  Lagos Island &amp; Mainland · Full Party Food Affairs
+                <p className="text-xs font-semibold tracking-wide text-[#F58220]">
+                  {siteSettings.heroEyebrow}
                 </p>
 
-                <h1 className="mt-4 font-display text-[clamp(2.35rem,4.5vw,4.15rem)] font-bold leading-[1.06] tracking-tight text-[#FAF6F0] [text-wrap:balance]">
-                  Lagos Item 7 Mastery, Served Piping Hot on Cue.
+                <h1 className="mt-4 font-display text-[clamp(2.35rem,4.5vw,4.15rem)] font-bold leading-[1.06] tracking-tight text-[#FAF7F2] [text-wrap:balance]">
+                  {siteSettings.heroHeadline}
                 </h1>
 
-                <p className="mt-5 max-w-xl text-base leading-relaxed text-[#FAF6F0]/90 sm:text-lg">
-                  Smoky firewood-grade Party Jollof, sizzling Asun &amp; suya grills, live small
-                  chops, and uniformed floor crews built for Lagos weddings, milestone Owambes,
-                  and corporate summits.
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-[#FAF7F2]/90 sm:text-lg">
+                  {siteSettings.heroSubheadline}
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => openQuoteWithPrefill()}
-                    className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[#C83E1D] px-6 py-3.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#A83115]"
+                    className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-6 py-3.5 text-sm font-bold text-[#191817] transition-colors hover:bg-[#FF9638]"
                   >
                     Start 60-Second Quote
                     <ArrowRight className="h-4 w-4" />
@@ -128,20 +126,20 @@ export default function HomeClient() {
                   <button
                     type="button"
                     onClick={() => openQuoteWithPrefill({ tastingSession: true })}
-                    className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-white/30 bg-[#141210]/60 px-5 py-3.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:border-[#F4A21D] hover:text-[#F4A21D]"
+                    className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-white/30 bg-[#191817]/65 px-5 py-3.5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:border-[#F58220] hover:text-[#F58220]"
                   >
-                    <CalendarCheck className="h-4 w-4 text-[#F4A21D]" />
+                    <CalendarCheck className="h-4 w-4 text-[#F58220]" />
                     Schedule a Tasting
                   </button>
                 </div>
               </div>
 
-              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5 text-xs text-[#BEB4A7]">
+              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5 text-xs text-[#C5BCB2]">
                 <span>
                   Direct Dispatch: Lekki Phase 1 · Victoria Island · Ikeja GRA · Surulere · 22
                   more hubs
                 </span>
-                <span className="font-mono-tabular font-semibold text-[#F4A21D]">
+                <span className="font-mono-tabular font-semibold text-[#F58220]">
                   ITEM 7 OG · LAGOS
                 </span>
               </div>
@@ -150,19 +148,19 @@ export default function HomeClient() {
         </section>
 
         {/* 4-COLUMN GUEST PROOF METRICS STRIP */}
-        <section className="adire-weave-light border-b border-[#141210]/10 bg-[#FAF6F0] py-10">
+        <section className="adire-weave-light border-b border-[#191817]/10 bg-[#FAF7F2] py-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {PROOF_METRICS.map((metric) => (
                 <div
                   key={metric.label}
-                  className="rounded-xl border border-[#141210]/10 bg-white p-5"
+                  className="rounded-xl border border-[#191817]/10 bg-white p-5"
                 >
-                  <p className="font-mono-tabular text-3xl font-bold text-[#141210] sm:text-4xl">
+                  <p className="font-mono-tabular text-3xl font-bold text-[#191817] sm:text-4xl">
                     {metric.value}
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-[#141210]">{metric.label}</p>
-                  <p className="mt-0.5 text-xs text-[#5C534A]">{metric.detail}</p>
+                  <p className="mt-1 text-sm font-semibold text-[#191817]">{metric.label}</p>
+                  <p className="mt-0.5 text-xs text-[#57514B]">{metric.detail}</p>
                 </div>
               ))}
             </div>
@@ -170,14 +168,14 @@ export default function HomeClient() {
         </section>
 
         {/* KINETIC RIBBON MARQUEE */}
-        <div className="border-b border-[#141210]/15 bg-[#141210] py-3.5 text-[#F4A21D] overflow-hidden">
+        <div className="border-b border-[#191817]/15 bg-[#191817] py-3.5 text-[#F58220] overflow-hidden">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 font-mono-tabular text-xs font-semibold tracking-wider sm:px-6 lg:px-8">
             <span>TASTE-BUD ALIGNED</span>
-            <span aria-hidden="true" className="text-[#FAF6F0]/35">·</span>
+            <span aria-hidden="true" className="text-[#FAF7F2]/35">·</span>
             <span>LAGOS WIDE · 26 HUBS</span>
-            <span aria-hidden="true" className="text-[#FAF6F0]/35">·</span>
+            <span aria-hidden="true" className="text-[#FAF7F2]/35">·</span>
             <span>ZERO COLD RICE</span>
-            <span aria-hidden="true" className="text-[#FAF6F0]/35">·</span>
+            <span aria-hidden="true" className="text-[#FAF7F2]/35">·</span>
             <span>FULL PARTY FOOD AFFAIRS</span>
           </div>
         </div>
@@ -188,18 +186,18 @@ export default function HomeClient() {
         {/* SECTION 02: TASTE-BUD ALIGNMENT METHODOLOGY + CULINARY VISUALS */}
         <section
           id="methodology"
-          className="adire-weave-dark border-t border-white/10 bg-[#141210] py-16 text-[#FAF6F0] sm:py-24"
+          className="adire-weave-dark border-t border-white/10 bg-[#191817] py-16 text-[#FAF7F2] sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid items-stretch gap-12 lg:grid-cols-12">
               <div className="flex flex-col justify-center lg:col-span-6">
-                <p className="text-xs font-semibold text-[#F4A21D]">
+                <p className="text-xs font-semibold text-[#F58220]">
                   02. The Taste-Bud Alignment Standard
                 </p>
-                <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#FAF6F0] sm:text-4xl [text-wrap:balance]">
+                <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#FAF7F2] sm:text-4xl [text-wrap:balance]">
                   Why guests remember Chop Express long after the music stops.
                 </h2>
-                <p className="mt-4 text-sm leading-relaxed text-[#BEB4A7] sm:text-base">
+                <p className="mt-4 text-sm leading-relaxed text-[#C5BCB2] sm:text-base">
                   Select a pillar below to inspect how Flavor, Timing, and Presentation lock
                   together across every event we manage in Lagos.
                 </p>
@@ -214,24 +212,24 @@ export default function HomeClient() {
                         onClick={() => setActivePillar(pillar.id)}
                         className={`w-full rounded-xl border p-5 text-left transition-colors ${
                           active
-                            ? 'border-[#F4A21D] bg-[#1D1A17]'
+                            ? 'border-[#F58220] bg-[#23211F]'
                             : 'border-white/10 bg-transparent hover:border-white/25'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-4">
-                          <span className="font-display text-lg font-semibold text-[#FAF6F0]">
-                            <span className="mr-2 font-mono-tabular text-sm text-[#F4A21D]">
+                          <span className="font-display text-lg font-semibold text-[#FAF7F2]">
+                            <span className="mr-2 font-mono-tabular text-sm text-[#F58220]">
                               {pillar.index}
                             </span>
                             {pillar.title}
                           </span>
                           <ChevronRight
                             className={`h-4 w-4 shrink-0 transition-transform ${
-                              active ? 'translate-x-1 text-[#F4A21D]' : 'text-[#BEB4A7]'
+                              active ? 'translate-x-1 text-[#F58220]' : 'text-[#C5BCB2]'
                             }`}
                           />
                         </div>
-                        <p className="mt-2 text-sm leading-relaxed text-[#BEB4A7]">
+                        <p className="mt-2 text-sm leading-relaxed text-[#C5BCB2]">
                           {pillar.summary}
                         </p>
                       </button>
@@ -240,7 +238,7 @@ export default function HomeClient() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#1D1A17] lg:col-span-6">
+              <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#23211F] lg:col-span-6">
                 <div className="relative min-h-[320px] flex-1">
                   <AnimatePresence mode="wait">
                     <motion.div
@@ -251,25 +249,25 @@ export default function HomeClient() {
                       transition={{ duration: 0.22 }}
                       className="absolute inset-0"
                     >
-                      <Image
+                      <SmartImage
                         src={currentPillarImage.src}
+                        fallbackSrc={currentPillarImage.fallbackSrc}
                         alt={currentPillarImage.alt}
                         fill
                         sizes="(max-width: 1024px) 100vw, 50vw"
                         className="object-cover"
-                        referrerPolicy="no-referrer"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#1D1A17] via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#23211F] via-transparent to-transparent" />
                     </motion.div>
                   </AnimatePresence>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-6 py-4 text-xs text-[#BEB4A7]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-6 py-4 text-xs text-[#C5BCB2]">
                   <span>{currentPillarImage.caption}</span>
                   <button
                     type="button"
                     onClick={() => openQuoteWithPrefill({ tastingSession: true })}
-                    className="whitespace-nowrap shrink-0 font-semibold text-[#F4A21D] hover:underline"
+                    className="whitespace-nowrap shrink-0 font-semibold text-[#F58220] hover:underline"
                   >
                     Book Tasting Session
                   </button>
@@ -285,26 +283,34 @@ export default function HomeClient() {
         {/* SECTION 04: LAGOS 26-HUB DISPATCH COVERAGE DIRECTORY */}
         <section
           id="coverage"
-          className="border-t border-[#141210]/10 bg-[#FAF6F0] py-16 sm:py-24"
+          className="border-t border-[#191817]/10 bg-[#FAF7F2] py-16 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
-                <p className="text-xs font-semibold text-[#C83E1D]">
+                <p className="text-xs font-semibold text-[#C24D00]">
                   04. Island &amp; Mainland Service Directory
                 </p>
-                <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141210] sm:text-4xl [text-wrap:balance]">
+                <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#191817] sm:text-4xl [text-wrap:balance]">
                   Dedicated logistics, estate clearance &amp; hot-box dispatch across 26 Lagos hubs.
                 </h2>
               </div>
 
-              <Link
-                href="/partners"
-                className="inline-flex items-center gap-1.5 self-start whitespace-nowrap shrink-0 rounded-lg bg-[#141210] px-4 py-2.5 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#C83E1D]"
-              >
-                Visit B2B Partner Portal
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2 self-start">
+                <Link
+                  href="/catering"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-white px-4 py-2.5 text-xs font-semibold text-[#191817] transition-colors hover:border-[#F58220]"
+                >
+                  All 26 Hubs
+                </Link>
+                <Link
+                  href="/partners"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-[#191817] px-4 py-2.5 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#F58220] hover:text-[#191817]"
+                >
+                  Visit B2B Partner Portal
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
 
             {/* Cluster Filter Tabs */}
@@ -316,8 +322,8 @@ export default function HomeClient() {
                   onClick={() => setActiveCluster(cluster)}
                   className={`whitespace-nowrap shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
                     activeCluster === cluster
-                      ? 'bg-[#C83E1D] text-[#FAF6F0]'
-                      : 'border border-[#141210]/12 bg-white text-[#5C534A] hover:text-[#141210]'
+                      ? 'bg-[#F58220] font-bold text-[#191817]'
+                      : 'border border-[#191817]/12 bg-white text-[#57514B] hover:text-[#191817]'
                   }`}
                 >
                   {cluster}
@@ -331,24 +337,24 @@ export default function HomeClient() {
                 <Link
                   key={loc.slug}
                   href={`/catering/${loc.slug}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#141210]/10 bg-white p-5 transition-colors hover:border-[#C83E1D]"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-5 transition-colors hover:border-[#F58220]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-[#141210] group-hover:text-[#C83E1D]">
-                        <MapPin className="h-4 w-4 shrink-0 text-[#C83E1D]" />
+                      <span className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-[#191817] group-hover:text-[#C24D00]">
+                        <MapPin className="h-4 w-4 shrink-0 text-[#C24D00]" />
                         {loc.name}
                       </span>
                       <span className="text-xs font-semibold text-[#1B4D3E]">
                         {loc.recommendedPackage.tier}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[#5C534A]">
+                    <p className="mt-2 text-xs leading-relaxed text-[#57514B]">
                       {loc.landmarkVenues.slice(0, 3).join(' · ')}
                     </p>
                   </div>
 
-                  <p className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#C83E1D]">
+                  <p className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#C24D00]">
                     Explore {loc.name} Packages
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </p>

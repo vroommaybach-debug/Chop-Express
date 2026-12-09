@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global storefront configuration, hero content, contact details, and tier Naira pricing controlled in real time from /admin.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "heroEyebrow": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "heroHeadline": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "heroSubheadline": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "heroImageUrl": { "type": "string", "maxLength": 800 },
+        "bookingBannerText": { "type": "string", "maxLength": 160 },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 20, "pattern": "^[0-9]{10,15}$" },
+        "phoneDisplay": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "bookingsEmail": { "type": "string", "format": "email", "maxLength": 120 },
+        "corporateEmail": { "type": "string", "format": "email", "maxLength": 120 },
+        "dispatchHubs": { "type": "string", "maxLength": 180 },
+        "operatingHours": { "type": "string", "maxLength": 100 },
+        "classicMinNgn": { "type": "number" },
+        "classicMaxNgn": { "type": "number" },
+        "premiumMinNgn": { "type": "number" },
+        "premiumMaxNgn": { "type": "number" },
+        "vvipMinNgn": { "type": "number" },
+        "vvipMaxNgn": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "heroEyebrow",
+        "heroHeadline",
+        "heroSubheadline",
+        "heroImageUrl",
+        "bookingBannerText",
+        "whatsappNumber",
+        "phoneDisplay",
+        "bookingsEmail",
+        "corporateEmail",
+        "dispatchHubs",
+        "operatingHours",
+        "classicMinNgn",
+        "classicMaxNgn",
+        "premiumMinNgn",
+        "premiumMaxNgn",
+        "vvipMinNgn",
+        "vvipMaxNgn",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ManagedAsset": {
+      "title": "ManagedAsset",
+      "description": "Managed culinary or editorial image asset referenced by slotKey or direct HTTPS URL across the storefront.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slotKey": {
+          "type": "string",
+          "enum": ["heroJollof", "smallChops", "asunGrill", "corporateBox", "traditionalSwallow", "owambeHospitality", "custom"]
+        },
+        "imageUrl": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "altText": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "caption": { "type": "string", "maxLength": 180 },
+        "active": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slotKey", "imageUrl", "altText", "caption", "active", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "MenuDish": {
+      "title": "MenuDish",
+      "description": "Curated Nigerian catering menu dish synchronized to MenuExplorer.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "categoryId": {
+          "type": "string",
+          "enum": ["item-7-classics", "small-chops-grills", "traditional-swallow", "corporate-boxes"]
+        },
+        "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "tier": { "type": "string", "enum": ["Classic", "Premium", "VVIP"] },
+        "spiceNote": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pairingHint": { "type": "string", "maxLength": 160 },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "categoryId", "description", "tier", "spiceNote", "pairingHint", "active", "sortOrder", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "PortfolioStudy": {
+      "title": "PortfolioStudy",
+      "description": "Past Lagos catering case study showcased in PortfolioGrid.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "eventType": { "type": "string", "enum": ["Wedding", "Corporate", "Owambe", "Private Dinner"] },
+        "locationName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "locationSlug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "guestsServed": { "type": "number" },
+        "serviceWindow": { "type": "string", "maxLength": 80 },
+        "menuHighlights": { "type": "array" },
+        "outcomeQuote": { "type": "string", "maxLength": 320 },
+        "imageUrl": { "type": "string", "maxLength": 800 },
+        "imageKey": {
+          "type": "string",
+          "enum": ["heroJollof", "smallChops", "asunGrill", "corporateBox", "traditionalSwallow", "owambeHospitality"]
+        },
+        "active": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "eventType",
+        "locationName",
+        "locationSlug",
+        "guestsServed",
+        "serviceWindow",
+        "menuHighlights",
+        "outcomeQuote",
+        "imageUrl",
+        "imageKey",
+        "active",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LocationOverride": {
+      "title": "LocationOverride",
+      "description": "Real-time CMS override for any of the 26 Lagos neighborhood SEO hubs.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "heroHeadline": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "localIntro": { "type": "string", "minLength": 10, "maxLength": 700 },
+        "recommendedPackageName": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "recommendedTier": { "type": "string", "enum": ["Classic", "Premium", "VVIP"] },
+        "logisticsNote": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "faqQuestion": { "type": "string", "maxLength": 240 },
+        "faqAnswer": { "type": "string", "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "name",
+        "heroHeadline",
+        "localIntro",
+        "recommendedPackageName",
+        "recommendedTier",
+        "logisticsNote",
+        "faqQuestion",
+        "faqAnswer",
+        "active",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerInquiry": {
+      "title": "CustomerInquiry",
+      "description": "Private quote, tasting session, or B2B partner inquiry submitted from storefront forms.",
+      "type": "object",
+      "properties": {
+        "inquiryType": { "type": "string", "enum": ["quote", "tasting", "b2b_partner"] },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "organization": { "type": "string", "maxLength": 140 },
+        "eventType": { "type": "string", "maxLength": 100 },
+        "citySlug": { "type": "string", "maxLength": 80 },
+        "cityName": { "type": "string", "maxLength": 80 },
+        "serviceStyle": { "type": "string", "maxLength": 80 },
+        "guestCount": { "type": "number" },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "venueHint": { "type": "string", "maxLength": 180 },
+        "tier": { "type": "string", "enum": ["Classic", "Premium", "VVIP"] },
+        "selectedSides": { "type": "array" },
+        "estimatedMinNgn": { "type": "number" },
+        "estimatedMaxNgn": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "confirmed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inquiryType",
+        "contactName",
+        "contactPhone",
+        "organization",
+        "eventType",
+        "citySlug",
+        "cityName",
+        "serviceStyle",
+        "guestCount",
+        "eventDate",
+        "venueHint",
+        "tier",
+        "selectedSides",
+        "estimatedMinNgn",
+        "estimatedMaxNgn",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUserRecord": {
+      "title": "AdminUserRecord",
+      "description": "Authorized admin record granting /admin dashboard write permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Signed-in dashboard user profile with immutable non-admin role for standard users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["admin", "viewer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "role", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global Chop Express configuration & pricing overrides (canonical document: main)."
+    },
+    "/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/ManagedAsset" },
+      "description": "Curated and custom image asset slots synchronized across hero, menus, and portfolio."
+    },
+    "/menus/{dishId}": {
+      "schema": { "$ref": "#/entities/MenuDish" },
+      "description": "Menu catalog dishes managed in real time from /admin."
+    },
+    "/portfolio/{caseId}": {
+      "schema": { "$ref": "#/entities/PortfolioStudy" },
+      "description": "Event portfolio case studies managed in real time from /admin."
+    },
+    "/locationOverrides/{slug}": {
+      "schema": { "$ref": "#/entities/LocationOverride" },
+      "description": "Real-time overrides for the 26 Lagos neighborhood SEO pages."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/CustomerInquiry" },
+      "description": "Customer Quote Estimator, Tasting, and B2B inquiries (admin-only reads/updates)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUserRecord" },
+      "description": "Explicit admin allowlist documents checked by Firestore rules."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile records isolated to owner or admin."
+    }
+  }
+}

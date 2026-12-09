@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronUp, ExternalLink, MessageCircle } from 'lucide-react';
-import { SITE_CONFIG, buildWhatsAppLink } from '@/src/config/site';
-import { LOCATION_CLUSTERS, getLocationsByCluster } from '@/src/data/lagosLocations';
+import { SITE_CONFIG } from '@/src/config/site';
+import { LOCATION_CLUSTERS } from '@/src/data/lagosLocations';
+import { useStorefront } from '@/src/context/StorefrontContext';
+import BrandLogo from './BrandLogo';
 
 interface GlobalFooterProps {
   onOpenQuote?: () => void;
@@ -17,6 +19,7 @@ export default function GlobalFooter({
   onBookTasting,
   adMode = false,
 }: GlobalFooterProps) {
+  const { siteSettings, getLocationsByClusterLive, buildWhatsAppUrl } = useStorefront();
   const [watTime, setWatTime] = useState<string>('--:-- WAT');
   const [directoryOpen, setDirectoryOpen] = useState<boolean>(true);
   const [wordmarkHovered, setWordmarkHovered] = useState<boolean>(false);
@@ -43,15 +46,18 @@ export default function GlobalFooter({
 
   if (adMode) {
     return (
-      <footer className="border-t border-white/10 bg-[#141210] text-[#BEB4A7]">
+      <footer className="border-t border-white/10 bg-[#191817] text-[#C5BCB2]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs sm:flex-row sm:px-6 lg:px-8">
-          <p>© 2026 Chop Express Catering Services · Lagos, Nigeria</p>
-          <p className="font-mono-tabular text-[#FAF6F0]">Lagos · {watTime}</p>
+          <div className="flex items-center gap-3">
+            <BrandLogo brandName={siteSettings.brandName} surface="dark" size="sm" showWordmark={false} />
+            <p>© 2026 {siteSettings.brandName} Catering Services · Lagos, Nigeria</p>
+          </div>
+          <p className="font-mono-tabular text-[#FAF7F2]">Lagos · {watTime}</p>
           <a
             href={SITE_CONFIG.attribution.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#BEB4A7] transition-colors hover:text-[#F4A21D]"
+            className="text-[#C5BCB2] transition-colors hover:text-[#F58220]"
           >
             {SITE_CONFIG.attribution.label}
           </a>
@@ -61,15 +67,15 @@ export default function GlobalFooter({
   }
 
   return (
-    <footer className="bg-[#141210] text-[#FAF6F0] pb-20 md:pb-0">
+    <footer className="bg-[#191817] text-[#FAF7F2] pb-20 md:pb-0">
       {/* Zone 1: Editorial Pre-Footer CTA Band */}
       <div className="adire-weave-dark border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#F4A21D]">
-              Now Booking Q1/Q2 2027 Lagos Events · Island &amp; Mainland Dispatch
+            <p className="text-xs font-semibold text-[#F58220]">
+              {siteSettings.bookingBannerText}
             </p>
-            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#FAF6F0] sm:text-4xl [text-wrap:balance]">
+            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#FAF7F2] sm:text-4xl [text-wrap:balance]">
               Your Guests Will Talk About the Food First.
             </h2>
           </div>
@@ -78,14 +84,14 @@ export default function GlobalFooter({
             <button
               type="button"
               onClick={onOpenQuote}
-              className="whitespace-nowrap shrink-0 rounded-lg bg-[#C83E1D] px-5 py-3 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#A83115]"
+              className="whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-5 py-3 text-xs font-bold text-[#191817] transition-colors hover:bg-[#FF9638]"
             >
               Start 60-Second Quote
             </button>
             <button
               type="button"
               onClick={onBookTasting}
-              className="whitespace-nowrap shrink-0 rounded-lg border border-white/25 px-5 py-3 text-xs font-semibold text-[#FAF6F0] transition-colors hover:border-[#F4A21D] hover:text-[#F4A21D]"
+              className="whitespace-nowrap shrink-0 rounded-lg border border-white/25 px-5 py-3 text-xs font-semibold text-[#FAF7F2] transition-colors hover:border-[#F58220] hover:text-[#F58220]"
             >
               Schedule a Tasting
             </button>
@@ -96,40 +102,42 @@ export default function GlobalFooter({
       {/* Zone 2: Brand & Live Operations Grid (4 Columns) */}
       <div className="border-t border-white/10">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {/* Col 1: Identity */}
+          {/* Col 1: Identity with Chop Express Logo */}
           <div>
-            <p className="font-display text-xl font-bold text-[#FAF6F0]">Chop Express</p>
-            <p className="mt-3 text-sm leading-relaxed text-[#BEB4A7]">
+            <Link href="/" className="inline-block">
+              <BrandLogo brandName={siteSettings.brandName} surface="dark" size="md" />
+            </Link>
+            <p className="mt-3 text-sm leading-relaxed text-[#C5BCB2]">
               Premier Nigerian party catering, Item 7 mastery, and full food-affairs logistics
               built for Lagos celebrations and executive boardrooms.
             </p>
-            <p className="mt-4 text-xs text-[#BEB4A7]">{SITE_CONFIG.dispatchHubs}</p>
-            <p className="mt-1 font-mono-tabular text-xs text-[#F4A21D]">
-              {SITE_CONFIG.operatingHours}
+            <p className="mt-4 text-xs text-[#C5BCB2]">{siteSettings.dispatchHubs}</p>
+            <p className="mt-1 font-mono-tabular text-xs text-[#F58220]">
+              {siteSettings.operatingHours}
             </p>
           </div>
 
           {/* Col 2: Services & Menus */}
           <div>
-            <p className="text-xs font-semibold text-[#F4A21D]">Services &amp; Menus</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#BEB4A7]">
+            <p className="text-xs font-semibold text-[#F58220]">Services &amp; Menus</p>
+            <ul className="mt-4 space-y-2.5 text-sm text-[#C5BCB2]">
               <li>
-                <Link href="/#menus" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/#menus" className="transition-colors hover:text-[#FAF7F2]">
                   Item 7 Classics
                 </Link>
               </li>
               <li>
-                <Link href="/#menus" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/#menus" className="transition-colors hover:text-[#FAF7F2]">
                   Live Small Chops Stations
                 </Link>
               </li>
               <li>
-                <Link href="/#menus" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/#menus" className="transition-colors hover:text-[#FAF7F2]">
                   Corporate Executive Boxes
                 </Link>
               </li>
               <li>
-                <Link href="/#events" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/#events" className="transition-colors hover:text-[#FAF7F2]">
                   Full Party Food Management
                 </Link>
               </li>
@@ -137,7 +145,7 @@ export default function GlobalFooter({
                 <button
                   type="button"
                   onClick={onBookTasting}
-                  className="transition-colors hover:text-[#FAF6F0]"
+                  className="transition-colors hover:text-[#FAF7F2]"
                 >
                   Private Tasting Sessions
                 </button>
@@ -147,31 +155,31 @@ export default function GlobalFooter({
 
           {/* Col 3: Company & Trust */}
           <div>
-            <p className="text-xs font-semibold text-[#F4A21D]">Company &amp; Trust</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#BEB4A7]">
+            <p className="text-xs font-semibold text-[#F58220]">Company &amp; Trust</p>
+            <ul className="mt-4 space-y-2.5 text-sm text-[#C5BCB2]">
               <li>
-                <Link href="/#events" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/#events" className="transition-colors hover:text-[#FAF7F2]">
                   Past Events Portfolio
                 </Link>
               </li>
               <li>
-                <Link href="/#methodology" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/#methodology" className="transition-colors hover:text-[#FAF7F2]">
                   Our Taste-Bud Standard
                 </Link>
               </li>
               <li>
-                <Link href="/partners" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/partners" className="transition-colors hover:text-[#FAF7F2]">
                   Event Planner B2B Portal
                 </Link>
               </li>
               <li>
-                <Link href="/catering/victoria-island" className="transition-colors hover:text-[#FAF6F0]">
+                <Link href="/catering/victoria-island" className="transition-colors hover:text-[#FAF7F2]">
                   Corporate Hygiene &amp; SLA
                 </Link>
               </li>
               <li>
-                <Link href="/#coverage" className="transition-colors hover:text-[#FAF6F0]">
-                  Lagos 26-Hub Map
+                <Link href="/catering" className="transition-colors hover:text-[#FAF7F2]">
+                  Lagos 26-Hub Directory
                 </Link>
               </li>
             </ul>
@@ -179,28 +187,28 @@ export default function GlobalFooter({
 
           {/* Col 4: Direct Channels */}
           <div>
-            <p className="text-xs font-semibold text-[#F4A21D]">Direct Channels</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#BEB4A7]">
+            <p className="text-xs font-semibold text-[#F58220]">Direct Channels</p>
+            <ul className="mt-4 space-y-2.5 text-sm text-[#C5BCB2]">
               <li>
                 <a
-                  href={buildWhatsAppLink(
+                  href={buildWhatsAppUrl(
                     'Hello Chop Express Concierge! I would like to discuss catering for an upcoming Lagos event.'
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[#FAF6F0] transition-colors hover:text-[#F4A21D]"
+                  className="inline-flex items-center gap-1.5 text-[#FAF7F2] transition-colors hover:text-[#F58220]"
                 >
-                  <MessageCircle className="h-3.5 w-3.5 text-[#F4A21D]" />
+                  <MessageCircle className="h-3.5 w-3.5 text-[#F58220]" />
                   WhatsApp Business Concierge
                 </a>
               </li>
-              <li className="font-mono-tabular">{SITE_CONFIG.phoneDisplay}</li>
+              <li className="font-mono-tabular">{siteSettings.phoneDisplay}</li>
               <li>
                 <a
-                  href={`mailto:${SITE_CONFIG.bookingsEmail}`}
-                  className="transition-colors hover:text-[#FAF6F0]"
+                  href={`mailto:${siteSettings.bookingsEmail}`}
+                  className="transition-colors hover:text-[#FAF7F2]"
                 >
-                  {SITE_CONFIG.bookingsEmail}
+                  {siteSettings.bookingsEmail}
                 </a>
               </li>
               <li>
@@ -208,7 +216,7 @@ export default function GlobalFooter({
                   href={SITE_CONFIG.googleReviewsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-[#FAF6F0]"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-[#FAF7F2]"
                 >
                   Google Reviews (Lagos)
                   <ExternalLink className="h-3 w-3" />
@@ -219,7 +227,7 @@ export default function GlobalFooter({
                   href={SITE_CONFIG.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#FAF6F0]"
+                  className="hover:text-[#FAF7F2]"
                 >
                   Instagram
                 </a>
@@ -228,7 +236,7 @@ export default function GlobalFooter({
                   href={SITE_CONFIG.tiktokUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#FAF6F0]"
+                  className="hover:text-[#FAF7F2]"
                 >
                   TikTok
                 </a>
@@ -248,11 +256,11 @@ export default function GlobalFooter({
             className="flex w-full items-center justify-between text-left"
           >
             <div>
-              <p className="text-xs font-semibold text-[#F4A21D]">
+              <p className="text-xs font-semibold text-[#F58220]">
                 Lagos Coverage Directory · 26 Dedicated Catering Hubs
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs text-[#BEB4A7]">
+            <span className="inline-flex items-center gap-1 text-xs text-[#C5BCB2]">
               {directoryOpen ? 'Collapse' : 'Expand'}
               {directoryOpen ? (
                 <ChevronUp className="h-4 w-4" />
@@ -266,13 +274,13 @@ export default function GlobalFooter({
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {LOCATION_CLUSTERS.map((cluster) => (
                 <div key={cluster}>
-                  <p className="text-xs font-semibold text-[#FAF6F0]">{cluster}</p>
-                  <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#BEB4A7]">
-                    {getLocationsByCluster(cluster).map((loc) => (
+                  <p className="text-xs font-semibold text-[#FAF7F2]">{cluster}</p>
+                  <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#C5BCB2]">
+                    {getLocationsByClusterLive(cluster).map((loc) => (
                       <li key={loc.slug}>
                         <Link
                           href={`/catering/${loc.slug}`}
-                          className="transition-colors hover:text-[#F4A21D] hover:underline underline-offset-4"
+                          className="transition-colors hover:text-[#F58220] hover:underline underline-offset-4"
                         >
                           {loc.name}
                         </Link>
@@ -294,34 +302,38 @@ export default function GlobalFooter({
             onMouseLeave={() => setWordmarkHovered(false)}
             className="select-none text-center font-display text-[11vw] font-bold leading-none tracking-tight transition-all duration-300 sm:text-7xl lg:text-8xl"
             style={{
-              color: wordmarkHovered ? '#FAF6F0' : 'rgba(250, 246, 240, 0.16)',
+              color: wordmarkHovered ? '#FAF7F2' : 'rgba(250, 247, 242, 0.16)',
               transform: wordmarkHovered ? 'translateY(-4px)' : 'translateY(0px)',
               textShadow: wordmarkHovered
-                ? '0 14px 36px rgba(200, 62, 29, 0.5)'
+                ? '0 14px 36px rgba(245, 130, 32, 0.55)'
                 : '0 2px 0 rgba(255, 255, 255, 0.04)',
             }}
           >
-            CHOP EXPRESS
+            {siteSettings.brandName.toUpperCase()}
           </div>
         </div>
       </div>
 
       {/* Zone 5: Standardized Legal & Attribution Rail */}
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-[#BEB4A7] sm:flex-row sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-[#C5BCB2] sm:flex-row sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span>© 2026 Chop Express Catering Services. All rights reserved.</span>
+            <span>© 2026 {siteSettings.brandName} Catering Services. All rights reserved.</span>
             <span aria-hidden="true">·</span>
-            <a href="/sitemap.xml" className="hover:text-[#FAF6F0]">
+            <a href="/sitemap.xml" className="hover:text-[#FAF7F2]">
               Sitemap
             </a>
             <span aria-hidden="true">·</span>
-            <Link href="/partners" className="hover:text-[#FAF6F0]">
+            <Link href="/partners" className="hover:text-[#FAF7F2]">
               B2B Terms
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/admin" className="hover:text-[#FAF7F2]">
+              Admin
             </Link>
           </div>
 
-          <div className="font-mono-tabular text-[#FAF6F0]">
+          <div className="font-mono-tabular text-[#FAF7F2]">
             Lagos, Nigeria · {watTime}
           </div>
 
@@ -330,7 +342,7 @@ export default function GlobalFooter({
               href={SITE_CONFIG.attribution.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#BEB4A7] transition-colors hover:text-[#F4A21D]"
+              className="text-[#C5BCB2] transition-colors hover:text-[#F58220]"
             >
               {SITE_CONFIG.attribution.label}
             </a>

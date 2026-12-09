@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #FAF6F0;
-  --bg-surface: #F3EDE3;
-  --bg-dark: #141210;
-  --bg-dark-elevated: #1D1A17;
-  --text-primary: #141210;
-  --text-muted: #5C534A;
-  --text-on-dark: #FAF6F0;
-  --text-on-dark-muted: #BEB4A7;
-  --accent-primary: #C83E1D;
-  --accent-primary-hover: #A83115;
-  --accent-gold: #F4A21D;
+  --bg-canvas: #FAF7F2;
+  --bg-surface: #F2ECE4;
+  --bg-dark: #191817;
+  --bg-dark-elevated: #23211F;
+  --text-primary: #191817;
+  --text-muted: #57514B;
+  --text-on-dark: #FAF7F2;
+  --text-on-dark-muted: #C5BCB2;
+  --accent-primary: #F58220;
+  --accent-primary-hover: #E07010;
+  --accent-text-on-light: #C24D00;
   --accent-green: #1B4D3E;
-  --hairline-light: rgba(20, 18, 16, 0.1);
-  --hairline-dark: rgba(250, 246, 240, 0.14);
+  --hairline-light: rgba(25, 24, 23, 0.1);
+  --hairline-dark: rgba(250, 247, 242, 0.14);
 }
 
 html {
@@ -42,11 +42,11 @@ body {
 
 /* Subtle 4% opacity Adire / Aso-Oke geometric weave texture */
 .adire-weave-light {
-  background-image: url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23141210' stroke-opacity='0.04' stroke-width='1'%3E%3Cpath d='M0 24h48M24 0v48M12 12l24 24M36 12L12 36'/%3E%3Crect x='18' y='18' width='12' height='12'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23191817' stroke-opacity='0.04' stroke-width='1'%3E%3Cpath d='M0 24h48M24 0v48M12 12l24 24M36 12L12 36'/%3E%3Crect x='18' y='18' width='12' height='12'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 .adire-weave-dark {
-  background-image: url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23F4A21D' stroke-opacity='0.05' stroke-width='1'%3E%3Cpath d='M0 24h48M24 0v48M12 12l24 24M36 12L12 36'/%3E%3Crect x='18' y='18' width='12' height='12'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23F58220' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M0 24h48M24 0v48M12 12l24 24M36 12L12 36'/%3E%3Crect x='18' y='18' width='12' height='12'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {

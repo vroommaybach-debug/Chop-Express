@@ -1,0 +1,427 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'junestudioimagineai@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(arr, maxItems, maxItemLen) {
+      return arr is list &&
+        arr.size() <= maxItems &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    // Validation Blueprints
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'brandName', 'heroEyebrow', 'heroHeadline', 'heroSubheadline', 'heroImageUrl',
+          'bookingBannerText', 'whatsappNumber', 'phoneDisplay', 'bookingsEmail', 'corporateEmail',
+          'dispatchHubs', 'operatingHours', 'classicMinNgn', 'classicMaxNgn',
+          'premiumMinNgn', 'premiumMaxNgn', 'vvipMinNgn', 'vvipMaxNgn',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brandName', 'heroEyebrow', 'heroHeadline', 'heroSubheadline', 'heroImageUrl',
+          'bookingBannerText', 'whatsappNumber', 'phoneDisplay', 'bookingsEmail', 'corporateEmail',
+          'dispatchHubs', 'operatingHours', 'classicMinNgn', 'classicMaxNgn',
+          'premiumMinNgn', 'premiumMaxNgn', 'vvipMinNgn', 'vvipMaxNgn',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.brandName, 2, 80) &&
+        isValidString(data.heroEyebrow, 2, 140) &&
+        isValidString(data.heroHeadline, 5, 180) &&
+        isValidString(data.heroSubheadline, 10, 500) &&
+        isValidString(data.heroImageUrl, 0, 800) &&
+        isValidString(data.bookingBannerText, 0, 160) &&
+        isValidString(data.whatsappNumber, 10, 20) &&
+        data.whatsappNumber.matches('^[0-9]{10,15}$') &&
+        isValidString(data.phoneDisplay, 6, 30) &&
+        isValidString(data.bookingsEmail, 3, 120) &&
+        isValidString(data.corporateEmail, 3, 120) &&
+        isValidString(data.dispatchHubs, 0, 180) &&
+        isValidString(data.operatingHours, 0, 100) &&
+        data.classicMinNgn is number && data.classicMinNgn >= 1000 &&
+        data.classicMaxNgn is number && data.classicMaxNgn >= data.classicMinNgn &&
+        data.premiumMinNgn is number && data.premiumMinNgn >= 1000 &&
+        data.premiumMaxNgn is number && data.premiumMaxNgn >= data.premiumMinNgn &&
+        data.vvipMinNgn is number && data.vvipMinNgn >= 1000 &&
+        data.vvipMaxNgn is number && data.vvipMaxNgn >= data.vvipMinNgn &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidManagedAsset(data) {
+      return data.keys().hasAll([
+          'title', 'slotKey', 'imageUrl', 'altText', 'caption', 'active',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slotKey', 'imageUrl', 'altText', 'caption', 'active',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.title, 2, 120) &&
+        data.slotKey in ['heroJollof', 'smallChops', 'asunGrill', 'corporateBox', 'traditionalSwallow', 'owambeHospitality', 'custom'] &&
+        isValidString(data.imageUrl, 5, 800) &&
+        isValidString(data.altText, 2, 300) &&
+        isValidString(data.caption, 0, 180) &&
+        data.active is bool &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuDish(data) {
+      return data.keys().hasAll([
+          'name', 'categoryId', 'description', 'tier', 'spiceNote',
+          'pairingHint', 'active', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'categoryId', 'description', 'tier', 'spiceNote',
+          'pairingHint', 'active', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.name, 2, 120) &&
+        data.categoryId in ['item-7-classics', 'small-chops-grills', 'traditional-swallow', 'corporate-boxes'] &&
+        isValidString(data.description, 5, 400) &&
+        data.tier in ['Classic', 'Premium', 'VVIP'] &&
+        isValidString(data.spiceNote, 2, 80) &&
+        isValidString(data.pairingHint, 0, 160) &&
+        data.active is bool &&
+        data.sortOrder is number &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioStudy(data) {
+      return data.keys().hasAll([
+          'title', 'eventType', 'locationName', 'locationSlug', 'guestsServed',
+          'serviceWindow', 'menuHighlights', 'outcomeQuote', 'imageUrl', 'imageKey',
+          'active', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'eventType', 'locationName', 'locationSlug', 'guestsServed',
+          'serviceWindow', 'menuHighlights', 'outcomeQuote', 'imageUrl', 'imageKey',
+          'active', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.title, 3, 140) &&
+        data.eventType in ['Wedding', 'Corporate', 'Owambe', 'Private Dinner'] &&
+        isValidString(data.locationName, 2, 80) &&
+        isValidString(data.locationSlug, 2, 80) &&
+        data.locationSlug.matches('^[a-z0-9\\-]+$') &&
+        data.guestsServed is number && data.guestsServed >= 1 && data.guestsServed <= 50000 &&
+        isValidString(data.serviceWindow, 0, 80) &&
+        isValidStringList(data.menuHighlights, 8, 80) &&
+        isValidString(data.outcomeQuote, 0, 320) &&
+        isValidString(data.imageUrl, 0, 800) &&
+        data.imageKey in ['heroJollof', 'smallChops', 'asunGrill', 'corporateBox', 'traditionalSwallow', 'owambeHospitality'] &&
+        data.active is bool &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLocationOverride(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'heroHeadline', 'localIntro', 'recommendedPackageName',
+          'recommendedTier', 'logisticsNote', 'faqQuestion', 'faqAnswer', 'active',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'heroHeadline', 'localIntro', 'recommendedPackageName',
+          'recommendedTier', 'logisticsNote', 'faqQuestion', 'faqAnswer', 'active',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.slug, 2, 80) &&
+        data.slug.matches('^[a-z0-9\\-]+$') &&
+        isValidString(data.name, 2, 80) &&
+        isValidString(data.heroHeadline, 5, 180) &&
+        isValidString(data.localIntro, 10, 700) &&
+        isValidString(data.recommendedPackageName, 3, 120) &&
+        data.recommendedTier in ['Classic', 'Premium', 'VVIP'] &&
+        isValidString(data.logisticsNote, 5, 500) &&
+        isValidString(data.faqQuestion, 0, 240) &&
+        isValidString(data.faqAnswer, 0, 500) &&
+        data.active is bool &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'inquiryType', 'contactName', 'contactPhone', 'organization',
+          'eventType', 'citySlug', 'cityName', 'serviceStyle', 'guestCount',
+          'eventDate', 'venueHint', 'tier', 'selectedSides',
+          'estimatedMinNgn', 'estimatedMaxNgn', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'inquiryType', 'contactName', 'contactPhone', 'organization',
+          'eventType', 'citySlug', 'cityName', 'serviceStyle', 'guestCount',
+          'eventDate', 'venueHint', 'tier', 'selectedSides',
+          'estimatedMinNgn', 'estimatedMaxNgn', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.inquiryType in ['quote', 'tasting', 'b2b_partner'] &&
+        isValidString(data.contactName, 0, 120) &&
+        isValidString(data.contactPhone, 0, 40) &&
+        isValidString(data.organization, 0, 140) &&
+        isValidString(data.eventType, 0, 100) &&
+        isValidString(data.citySlug, 0, 80) &&
+        isValidString(data.cityName, 0, 80) &&
+        isValidString(data.serviceStyle, 0, 80) &&
+        data.guestCount is number && data.guestCount >= 1 && data.guestCount <= 50000 &&
+        isValidString(data.eventDate, 0, 40) &&
+        isValidString(data.venueHint, 0, 180) &&
+        data.tier in ['Classic', 'Premium', 'VVIP'] &&
+        isValidStringList(data.selectedSides, 12, 100) &&
+        data.estimatedMinNgn is number && data.estimatedMinNgn >= 0 &&
+        data.estimatedMaxNgn is number && data.estimatedMaxNgn >= data.estimatedMinNgn &&
+        isValidString(data.notes, 0, 1000) &&
+        data.status in ['new', 'contacted', 'confirmed', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'grantedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'grantedBy', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        isValidString(data.email, 3, 120) &&
+        isValidString(data.displayName, 0, 120) &&
+        data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        isValidString(data.email, 3, 120) &&
+        isValidString(data.displayName, 0, 120) &&
+        isValidString(data.photoURL, 0, 500) &&
+        data.role in ['admin', 'viewer'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection test endpoint (startup health check only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Public catalog: SiteSettings (single canonical doc 'main' or valid IDs)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'heroEyebrow', 'heroHeadline', 'heroSubheadline', 'heroImageUrl',
+          'bookingBannerText', 'whatsappNumber', 'phoneDisplay', 'bookingsEmail', 'corporateEmail',
+          'dispatchHubs', 'operatingHours', 'classicMinNgn', 'classicMaxNgn',
+          'premiumMinNgn', 'premiumMaxNgn', 'vvipMinNgn', 'vvipMaxNgn',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // Public catalog: Managed Assets
+    match /assets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(assetId) &&
+        isValidManagedAsset(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(assetId) &&
+        isValidManagedAsset(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slotKey', 'imageUrl', 'altText', 'caption', 'active', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    // Public catalog: Menu Dishes
+    match /menus/{dishId} {
+      allow get: if isValidId(dishId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(dishId) &&
+        isValidMenuDish(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(dishId) &&
+        isValidMenuDish(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'categoryId', 'description', 'tier', 'spiceNote',
+          'pairingHint', 'active', 'sortOrder', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(dishId);
+    }
+
+    // Public catalog: Portfolio Case Studies
+    match /portfolio/{caseId} {
+      allow get: if isValidId(caseId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(caseId) &&
+        isValidPortfolioStudy(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(caseId) &&
+        isValidPortfolioStudy(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'eventType', 'locationName', 'locationSlug', 'guestsServed',
+          'serviceWindow', 'menuHighlights', 'outcomeQuote', 'imageUrl', 'imageKey',
+          'active', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(caseId);
+    }
+
+    // Public catalog: Lagos 26-Hub Location Overrides
+    match /locationOverrides/{slug} {
+      allow get: if isValidId(slug);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(slug) &&
+        isValidLocationOverride(incoming()) &&
+        incoming().slug == slug &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(slug) &&
+        isValidLocationOverride(incoming()) &&
+        incoming().slug == existing().slug &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'heroHeadline', 'localIntro', 'recommendedPackageName',
+          'recommendedTier', 'logisticsNote', 'faqQuestion', 'faqAnswer',
+          'active', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(slug);
+    }
+
+    // Private PII: Customer Inquiries (Quote Estimator, Tasting, B2B Partner)
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          existing().status != 'archived' || isAdmin()
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // Admin Allowlist (RBAC)
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(uid) &&
+        isValidAdminRecord(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(uid) &&
+        isValidAdminRecord(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'grantedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // User Profiles (Owner or Admin only - strict PII isolation)
+    match /users/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (request.auth.uid == uid && incoming().role == 'viewer'));
+      allow update: if isVerified() &&
+        isValidId(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == uid &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}

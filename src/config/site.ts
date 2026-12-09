@@ -34,6 +34,17 @@ function resolveSiteUrl(): string {
 export const SITE_CONFIG = {
   brandName: 'Chop Express',
   brandTagline: 'Lagos Event Catering & Item 7 Mastery',
+  logoUrl: '/assets/aistudio/chop-express-logo.png',
+  logoDarkUrl: '/assets/aistudio/chop-express-logo-dark.png',
+  brandColors: {
+    orange: '#F58220',
+    orangeHover: '#E07010',
+    orangeTextOnLight: '#C24D00',
+    charcoal: '#191817',
+    charcoalElevated: '#23211F',
+    canvas: '#FAF7F2',
+    surface: '#F2ECE4',
+  },
   siteUrl: resolveSiteUrl(),
   whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '2349084431263').replace(/[^0-9]/g, ''),
   phoneDisplay: '+234 908 443 1263',
