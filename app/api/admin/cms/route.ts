@@ -9,6 +9,7 @@ import {
   readServerStore,
   sanitizeSafeImageUrl,
   writeServerStore,
+  type ManagedAssetSlotKey,
   type StoredAsset,
   type StoredLocationOverride,
   type StoredMenuDish,
@@ -19,13 +20,15 @@ export const dynamic = 'force-dynamic';
 
 const VALID_TIERS = new Set<PackageTier>(['Classic', 'Premium', 'VVIP']);
 const VALID_CATEGORIES = new Set<MenuCategoryId>(MENU_CATEGORIES.map((c) => c.id));
-const VALID_SLOTS = new Set<CulinaryImageKey | 'custom'>([
+const VALID_SLOTS = new Set<ManagedAssetSlotKey>([
   'heroJollof',
   'smallChops',
   'asunGrill',
   'corporateBox',
   'traditionalSwallow',
   'owambeHospitality',
+  'brandLogoLight',
+  'brandLogoDark',
   'custom',
 ]);
 const VALID_IMAGE_KEYS = new Set<CulinaryImageKey>([
@@ -82,7 +85,25 @@ export async function PUT(req: NextRequest) {
   const safeHeroUrl = rawHeroUrl ? sanitizeSafeImageUrl(rawHeroUrl) : '';
   if (rawHeroUrl && !safeHeroUrl) {
     return NextResponse.json(
-      { error: 'Hero image URL must be a valid https://, http://, or / relative URL.' },
+      { error: 'Hero image must be an uploaded photo or valid https:// / relative URL.' },
+      { status: 400 }
+    );
+  }
+
+  const rawLogoLightUrl = typeof d.logoLightUrl === 'string' ? d.logoLightUrl.trim() : '';
+  const safeLogoLightUrl = rawLogoLightUrl ? sanitizeSafeImageUrl(rawLogoLightUrl) : '';
+  if (rawLogoLightUrl && !safeLogoLightUrl) {
+    return NextResponse.json(
+      { error: 'Light-surface logo must be an uploaded PNG/WebP or valid URL.' },
+      { status: 400 }
+    );
+  }
+
+  const rawLogoDarkUrl = typeof d.logoDarkUrl === 'string' ? d.logoDarkUrl.trim() : '';
+  const safeLogoDarkUrl = rawLogoDarkUrl ? sanitizeSafeImageUrl(rawLogoDarkUrl) : '';
+  if (rawLogoDarkUrl && !safeLogoDarkUrl) {
+    return NextResponse.json(
+      { error: 'Dark-surface logo must be an uploaded PNG/WebP or valid URL.' },
       { status: 400 }
     );
   }
@@ -101,6 +122,8 @@ export async function PUT(req: NextRequest) {
     heroHeadline: clampStr(d.heroHeadline, 180),
     heroSubheadline: clampStr(d.heroSubheadline, 500),
     heroImageUrl: safeHeroUrl,
+    logoLightUrl: safeLogoLightUrl,
+    logoDarkUrl: safeLogoDarkUrl,
     bookingBannerText: clampStr(d.bookingBannerText, 160),
     whatsappNumber: cleanWa,
     phoneDisplay: clampStr(d.phoneDisplay, 30),
@@ -172,20 +195,21 @@ export async function POST(req: NextRequest) {
     const safeUrl = sanitizeSafeImageUrl(rawUrl);
     if (!safeUrl) {
       return NextResponse.json(
-        { error: 'Provide a valid https://, http://, or / relative image URL.' },
+        { error: 'Upload an image file or provide a valid https:// / relative URL.' },
         { status: 400 }
       );
     }
 
-    const slotKey = VALID_SLOTS.has(d.slotKey as CulinaryImageKey | 'custom')
-      ? (d.slotKey as CulinaryImageKey | 'custom')
+    const slotKey = VALID_SLOTS.has(d.slotKey as ManagedAssetSlotKey)
+      ? (d.slotKey as ManagedAssetSlotKey)
       : 'custom';
     const title = clampStr(d.title, 120);
     if (!title) {
       return NextResponse.json({ error: 'Asset title is required.' }, { status: 400 });
     }
 
-    const id = slugifyId(`${slotKey}-${title}`, 'asset');
+    const requestedId = clampStr(d.id, 100);
+    const id = requestedId || slugifyId(`${slotKey}-${title}`, 'asset');
     const record: StoredAsset = {
       id,
       title,
@@ -193,22 +217,65 @@ export async function POST(req: NextRequest) {
       imageUrl: safeUrl,
       altText: clampStr(d.altText, 300) || title,
       caption: clampStr(d.caption, 180),
-      active: true,
+      active: d.active !== false,
       updatedAt: now,
     };
 
     const nextAssets = [record, ...store.assets.filter((a) => a.id !== id)];
-    writeServerStore({ ...store, assets: nextAssets }, true);
+
+    // Keep hero/logo siteSettings shortcuts synchronized automatically when overriding hero or logo slots
+    let nextSiteSettings = store.siteSettings;
+    if (record.active) {
+      if (slotKey === 'brandLogoLight') {
+        nextSiteSettings = { ...nextSiteSettings, logoLightUrl: safeUrl, updatedAt: now };
+      } else if (slotKey === 'brandLogoDark') {
+        nextSiteSettings = { ...nextSiteSettings, logoDarkUrl: safeUrl, updatedAt: now };
+      } else if (slotKey === 'heroJollof') {
+        nextSiteSettings = { ...nextSiteSettings, heroImageUrl: safeUrl, updatedAt: now };
+      }
+    }
+
+    writeServerStore(
+      {
+        ...store,
+        siteSettings: nextSiteSettings,
+        assets: nextAssets,
+      },
+      true
+    );
     return NextResponse.json({ ok: true, asset: record });
   }
 
   if (kind === 'assetToggle') {
     const id = clampStr(body.id, 100);
     const active = Boolean(body.active);
+    const targetAsset = store.assets.find((a) => a.id === id);
     const nextAssets = store.assets.map((a) =>
       a.id === id ? { ...a, active, updatedAt: now } : a
     );
-    writeServerStore({ ...store, assets: nextAssets }, true);
+    let nextSiteSettings = store.siteSettings;
+    if (targetAsset) {
+      if (targetAsset.slotKey === 'heroJollof') {
+        nextSiteSettings = {
+          ...nextSiteSettings,
+          heroImageUrl: active ? targetAsset.imageUrl : '',
+          updatedAt: now,
+        };
+      } else if (targetAsset.slotKey === 'brandLogoLight') {
+        nextSiteSettings = {
+          ...nextSiteSettings,
+          logoLightUrl: active ? targetAsset.imageUrl : '',
+          updatedAt: now,
+        };
+      } else if (targetAsset.slotKey === 'brandLogoDark') {
+        nextSiteSettings = {
+          ...nextSiteSettings,
+          logoDarkUrl: active ? targetAsset.imageUrl : '',
+          updatedAt: now,
+        };
+      }
+    }
+    writeServerStore({ ...store, siteSettings: nextSiteSettings, assets: nextAssets }, true);
     return NextResponse.json({ ok: true });
   }
 
@@ -381,7 +448,19 @@ export async function DELETE(req: NextRequest) {
 
   const store = readServerStore();
   if (kind === 'asset') {
-    writeServerStore({ ...store, assets: store.assets.filter((a) => a.id !== id) }, true);
+    const target = store.assets.find((a) => a.id === id);
+    const remaining = store.assets.filter((a) => a.id !== id);
+    let nextSiteSettings = store.siteSettings;
+    if (target) {
+      if (target.slotKey === 'heroJollof' && nextSiteSettings.heroImageUrl === target.imageUrl) {
+        nextSiteSettings = { ...nextSiteSettings, heroImageUrl: '', updatedAt: new Date().toISOString() };
+      } else if (target.slotKey === 'brandLogoLight' && nextSiteSettings.logoLightUrl === target.imageUrl) {
+        nextSiteSettings = { ...nextSiteSettings, logoLightUrl: '', updatedAt: new Date().toISOString() };
+      } else if (target.slotKey === 'brandLogoDark' && nextSiteSettings.logoDarkUrl === target.imageUrl) {
+        nextSiteSettings = { ...nextSiteSettings, logoDarkUrl: '', updatedAt: new Date().toISOString() };
+      }
+    }
+    writeServerStore({ ...store, siteSettings: nextSiteSettings, assets: remaining }, true);
     return NextResponse.json({ ok: true });
   }
   if (kind === 'dish') {

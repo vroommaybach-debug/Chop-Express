@@ -8,6 +8,7 @@ import type { LagosLocation } from '@/src/data/lagosLocations';
 import { formatNaira } from '@/src/config/site';
 import { useStorefront } from '@/src/context/StorefrontContext';
 import SmartImage from './SmartImage';
+import StylizedHeadline from './StylizedHeadline';
 import TopBar from './TopBar';
 import QuoteEstimator from './QuoteEstimator';
 import GlobalFooter from './GlobalFooter';
@@ -59,33 +60,37 @@ function CityLandingInner({ location: initialLocation }: CityLandingClientProps)
 
       <main>
         {/* Local Hero Section */}
-        <section className="adire-weave-light border-b border-[#191817]/10 py-12 sm:py-16">
+        <section className="adire-weave-light border-b border-[#191817]/10 py-9 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid items-stretch gap-10 lg:grid-cols-12">
-              <div className="flex flex-col justify-between gap-6 lg:col-span-6">
+            <div className="grid items-stretch gap-7 sm:gap-10 lg:grid-cols-12">
+              <div className="flex flex-col justify-between gap-5 sm:gap-6 lg:col-span-6">
                 <div>
-                  <div className="text-xs font-semibold text-[#C24D00]">
+                  <div className="text-[11px] font-semibold text-[#C24D00] sm:text-xs">
                     <span>{location.cluster}</span>
                     <span aria-hidden="true"> · </span>
                     <span>{location.name}, Lagos</span>
                   </div>
 
-                  <h1 className="mt-3 font-display text-[clamp(2.15rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#191817] [text-wrap:balance]">
-                    {location.heroHeadline}
+                  <h1 className="mt-2.5 font-display text-[clamp(1.7rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#191817] sm:mt-3 [text-wrap:balance]">
+                    <StylizedHeadline
+                      text={location.heroHeadline}
+                      surface="light"
+                      highlightTerms={[location.name, 'Piping Hot', 'Item 7', 'Chop Express']}
+                    />
                   </h1>
 
-                  <p className="mt-4 text-base leading-relaxed text-[#57514B]">
+                  <p className="mt-3 text-sm leading-relaxed text-[#57514B] sm:mt-4 sm:text-base">
                     {location.localIntro}
                   </p>
 
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
                     <button
                       type="button"
                       onClick={scrollToEstimator}
-                      className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-5 py-3 text-sm font-bold text-[#191817] transition-colors hover:bg-[#E07010]"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-4 py-2 text-xs font-bold text-[#191817] transition-colors hover:bg-[#E07010] sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
                     >
                       Get {location.name} Quote
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </button>
 
                     <a
@@ -94,20 +99,20 @@ function CityLandingInner({ location: initialLocation }: CityLandingClientProps)
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-white px-5 py-3 text-sm font-semibold text-[#191817] transition-colors hover:border-[#F58220]"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-white px-4 py-2 text-xs font-semibold text-[#191817] transition-colors hover:border-[#F58220] sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
                     >
-                      <MessageCircle className="h-4 w-4 text-[#1B4D3E]" />
+                      <MessageCircle className="h-3.5 w-3.5 text-[#1B4D3E] sm:h-4 sm:w-4" />
                       WhatsApp {location.name} Desk
                     </a>
                   </div>
                 </div>
 
                 {/* Nearby Landmarks & Axes */}
-                <div className="border-t border-[#191817]/10 pt-5">
+                <div className="border-t border-[#191817]/10 pt-4 sm:pt-5">
                   <p className="text-xs font-semibold text-[#191817]">
                     Active {location.name} Venues &amp; Corridors Served
                   </p>
-                  <p className="mt-1.5 text-sm text-[#57514B]">
+                  <p className="mt-1 text-xs text-[#57514B] sm:mt-1.5 sm:text-sm">
                     {location.landmarkVenues.join(' · ')}
                   </p>
                 </div>
@@ -161,44 +166,44 @@ function CityLandingInner({ location: initialLocation }: CityLandingClientProps)
         </section>
 
         {/* Local Logistics & Verified Proof Strip */}
-        <section className="py-14 sm:py-20">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="space-y-6 lg:col-span-7">
-              <div className="rounded-2xl border border-[#191817]/10 bg-white p-6 sm:p-8">
+        <section className="py-10 sm:py-20">
+          <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:gap-8 sm:px-6 lg:grid-cols-12 lg:px-8">
+            <div className="space-y-4 sm:space-y-6 lg:col-span-7">
+              <div className="rounded-2xl border border-[#191817]/10 bg-white p-5 sm:p-8">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#1B4D3E]">
                   <ShieldCheck className="h-4 w-4" />
                   <span>{location.name} Dispatch &amp; Gate-Pass Protocol</span>
                 </div>
-                <h2 className="mt-2 font-display text-2xl font-semibold text-[#191817]">
+                <h2 className="mt-2 font-display text-xl font-semibold text-[#191817] sm:text-2xl">
                   Built around {location.name} traffic and venue clearance.
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#57514B]">
+                <p className="mt-2.5 text-xs leading-relaxed text-[#57514B] sm:mt-3 sm:text-sm">
                   {location.logisticsNote}
                 </p>
               </div>
 
               {/* Verified Local Testimonial */}
-              <div className="rounded-2xl border border-[#191817]/10 bg-[#F2ECE4] p-6 sm:p-8">
+              <div className="rounded-2xl border border-[#191817]/10 bg-[#F2ECE4] p-5 sm:p-8">
                 <p className="text-xs font-semibold text-[#C24D00]">
                   Verified Client Outcome · {location.testimonial.eventType}
                 </p>
-                <blockquote className="mt-3 font-display text-xl font-medium leading-snug text-[#191817]">
+                <blockquote className="mt-2.5 font-display text-lg font-medium leading-snug text-[#191817] sm:mt-3 sm:text-xl">
                   “{location.testimonial.quote}”
                 </blockquote>
-                <p className="mt-4 text-sm font-semibold text-[#191817]">
+                <p className="mt-3 text-xs font-semibold text-[#191817] sm:mt-4 sm:text-sm">
                   — {location.testimonial.author}
                 </p>
               </div>
 
               {/* Local FAQ */}
-              <div className="rounded-2xl border border-[#191817]/10 bg-white p-6 sm:p-8">
+              <div className="rounded-2xl border border-[#191817]/10 bg-white p-5 sm:p-8">
                 <p className="text-xs font-semibold text-[#C24D00]">
                   Common Question in {location.name}
                 </p>
-                <h3 className="mt-2 font-display text-xl font-semibold text-[#191817]">
+                <h3 className="mt-2 font-display text-lg font-semibold text-[#191817] sm:text-xl">
                   {location.localFaq.question}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#57514B]">
+                <p className="mt-2 text-xs leading-relaxed text-[#57514B] sm:text-sm">
                   {location.localFaq.answer}
                 </p>
               </div>

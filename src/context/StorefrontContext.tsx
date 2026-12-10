@@ -22,7 +22,7 @@ import {
   type LagosLocation,
   type LocationCluster,
 } from '@/src/data/lagosLocations';
-import type { PublicStorefrontSnapshot } from '@/src/lib/serverStore';
+import type { ManagedAssetSlotKey, PublicStorefrontSnapshot } from '@/src/lib/serverStore';
 
 export interface LiveSiteSettings {
   brandName: string;
@@ -30,6 +30,8 @@ export interface LiveSiteSettings {
   heroHeadline: string;
   heroSubheadline: string;
   heroImageUrl: string;
+  logoLightUrl: string;
+  logoDarkUrl: string;
   bookingBannerText: string;
   whatsappNumber: string;
   phoneDisplay: string;
@@ -49,7 +51,7 @@ export interface LiveSiteSettings {
 export interface ManagedAssetRecord {
   id: string;
   title: string;
-  slotKey: CulinaryImageKey | 'custom';
+  slotKey: ManagedAssetSlotKey;
   imageUrl: string;
   altText: string;
   caption: string;
@@ -96,6 +98,8 @@ const DEFAULT_SITE_SETTINGS: LiveSiteSettings = {
   heroSubheadline:
     'Smoky firewood-grade Party Jollof, sizzling Asun & suya grills, live small chops, and uniformed floor crews built for Lagos weddings, milestone Owambes, and corporate summits.',
   heroImageUrl: '',
+  logoLightUrl: '',
+  logoDarkUrl: '',
   bookingBannerText: 'Now Booking Q1/Q2 2027 Lagos Events · Island & Mainland Dispatch',
   whatsappNumber: SITE_CONFIG.whatsappNumber,
   phoneDisplay: SITE_CONFIG.phoneDisplay,
@@ -151,6 +155,8 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         heroHeadline: data.heroHeadline || DEFAULT_SITE_SETTINGS.heroHeadline,
         heroSubheadline: data.heroSubheadline || DEFAULT_SITE_SETTINGS.heroSubheadline,
         heroImageUrl: data.heroImageUrl || '',
+        logoLightUrl: data.logoLightUrl || '',
+        logoDarkUrl: data.logoDarkUrl || '',
         bookingBannerText: data.bookingBannerText || DEFAULT_SITE_SETTINGS.bookingBannerText,
         whatsappNumber: data.whatsappNumber || DEFAULT_SITE_SETTINGS.whatsappNumber,
         phoneDisplay: data.phoneDisplay || DEFAULT_SITE_SETTINGS.phoneDisplay,
@@ -497,4 +503,8 @@ export function useStorefront() {
     throw new Error('useStorefront must be used inside StorefrontProvider');
   }
   return ctx;
+}
+
+export function useOptionalStorefront() {
+  return useContext(StorefrontContext);
 }

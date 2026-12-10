@@ -7,6 +7,7 @@ import { type MenuCategoryId } from '@/src/data/menusAndEvents';
 import { formatNaira, type PackageTier } from '@/src/config/site';
 import { useStorefront } from '@/src/context/StorefrontContext';
 import SmartImage from './SmartImage';
+import StylizedHeadline from './StylizedHeadline';
 import type { QuotePrefill } from './QuoteEstimator';
 
 interface AiRecommendation {
@@ -79,26 +80,29 @@ export default function MenuExplorer({ onApplyToQuote }: MenuExplorerProps) {
   };
 
   return (
-    <section id="menus" className="border-t border-[#191817]/10 py-16 sm:py-24">
+    <section id="menus" className="border-t border-[#191817]/10 py-11 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 sm:gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#C24D00]">
+            <p className="text-[11px] font-semibold sm:text-xs text-[#C24D00]">
               01. Curated Item 7 Architecture
             </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#191817] sm:text-4xl [text-wrap:balance]">
-              Menus engineered for piping-hot service from table one to the after-party.
+            <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-[#191817] sm:mt-2 sm:text-4xl [text-wrap:balance]">
+              <StylizedHeadline
+                text="Menus engineered for piping-hot service from table one to the after-party."
+                surface="light"
+              />
             </h2>
           </div>
 
           <button
             type="button"
             onClick={() => setAiOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 self-start whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-[#191817] px-4 py-2.5 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#F58220] hover:text-[#191817]"
+            className="inline-flex items-center gap-2 self-start whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-[#191817] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#F58220] hover:text-[#191817] sm:px-4 sm:py-2.5"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#F58220] group-hover:text-[#191817]" />
-            {aiOpen ? 'Hide AI Menu Sommelier' : 'AI Taste-Bud Menu Sommelier'}
+            <Sparkles className="h-3.5 w-3.5 text-[#F58220]" />
+            {aiOpen ? 'Hide AI Sommelier' : 'AI Taste-Bud Sommelier'}
           </button>
         </div>
 
@@ -302,8 +306,12 @@ export default function MenuExplorer({ onApplyToQuote }: MenuExplorerProps) {
         </AnimatePresence>
 
         {/* Category Tabs */}
-        <div className="mt-10 flex flex-col justify-between gap-4 border-b border-[#191817]/10 pb-4 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu Categories">
+        <div className="mt-7 flex flex-col justify-between gap-3 border-b border-[#191817]/10 pb-3 sm:mt-10 sm:gap-4 sm:pb-4 lg:flex-row lg:items-center">
+          <div
+            className="flex gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0"
+            role="tablist"
+            aria-label="Menu Categories"
+          >
             {menuCategories.map((category) => {
               const active = category.id === activeTab;
               return (
@@ -313,7 +321,7 @@ export default function MenuExplorer({ onApplyToQuote }: MenuExplorerProps) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(category.id)}
-                  className={`whitespace-nowrap shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition-all duration-200 ${
+                  className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-4 sm:py-2 ${
                     active
                       ? 'bg-[#191817] text-[#FAF7F2]'
                       : 'bg-[#F2ECE4] text-[#57514B] hover:text-[#191817]'
@@ -325,13 +333,13 @@ export default function MenuExplorer({ onApplyToQuote }: MenuExplorerProps) {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
             {(['All', 'Classic', 'Premium', 'VVIP'] as const).map((tierKey) => (
               <button
                 key={tierKey}
                 type="button"
                 onClick={() => setTierFilter(tierKey)}
-                className={`whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`whitespace-nowrap shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors sm:px-3 sm:py-1.5 ${
                   tierFilter === tierKey
                     ? 'bg-[#F58220] font-bold text-[#191817]'
                     : 'text-[#57514B] hover:bg-[#F2ECE4] hover:text-[#191817]'
@@ -367,14 +375,14 @@ export default function MenuExplorer({ onApplyToQuote }: MenuExplorerProps) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#191817] via-[#191817]/20 to-transparent" />
               </div>
-              <div className="p-6">
-                <h3 className="font-display text-2xl font-semibold text-[#FAF7F2]">
+              <div className="p-4 sm:p-6">
+                <h3 className="font-display text-xl font-semibold text-[#FAF7F2] sm:text-2xl">
                   {activeCategory.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#C5BCB2]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#C5BCB2] sm:mt-2 sm:text-sm">
                   {activeCategory.subtitle}
                 </p>
-                <div className="mt-5 border-t border-white/10 pt-4 text-xs text-[#C5BCB2]">
+                <div className="mt-4 border-t border-white/10 pt-3.5 text-[11px] text-[#C5BCB2] sm:mt-5 sm:pt-4 sm:text-xs">
                   <span>Classic {formatNaira(tierPricing.Classic.minPerGuestNgn)}+</span>
                   <span aria-hidden="true"> · </span>
                   <span>Premium {formatNaira(tierPricing.Premium.minPerGuestNgn)}+</span>
@@ -385,28 +393,28 @@ export default function MenuExplorer({ onApplyToQuote }: MenuExplorerProps) {
             </div>
 
             {/* Right Dish Grid */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:col-span-7">
               {filteredDishes.map((dish) => (
                 <article
                   key={dish.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-6"
+                  className="flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6"
                 >
                   <div>
-                    <div className="text-xs text-[#57514B]">
+                    <div className="text-[11px] text-[#57514B] sm:text-xs">
                       <span className="font-semibold text-[#C24D00]">{dish.tier} Tier</span>
                       <span aria-hidden="true"> · </span>
                       <span>{dish.spiceNote}</span>
                     </div>
-                    <h4 className="mt-2 font-display text-xl font-semibold text-[#191817]">
+                    <h4 className="mt-1.5 font-display text-lg font-semibold text-[#191817] sm:mt-2 sm:text-xl">
                       {dish.name}
                     </h4>
-                    <p className="mt-2 text-sm leading-relaxed text-[#57514B]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#57514B] sm:mt-2 sm:text-sm">
                       {dish.description}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#191817]/8 pt-4">
-                    <span className="text-xs text-[#57514B]">{dish.pairingHint}</span>
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#191817]/8 pt-3 sm:mt-5 sm:pt-4">
+                    <span className="text-[11px] text-[#57514B] sm:text-xs">{dish.pairingHint}</span>
                     <button
                       type="button"
                       onClick={() =>

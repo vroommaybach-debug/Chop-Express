@@ -11,6 +11,8 @@ export interface StoredSiteSettings {
   heroHeadline: string;
   heroSubheadline: string;
   heroImageUrl: string;
+  logoLightUrl: string;
+  logoDarkUrl: string;
   bookingBannerText: string;
   whatsappNumber: string;
   phoneDisplay: string;
@@ -27,10 +29,16 @@ export interface StoredSiteSettings {
   updatedAt: string;
 }
 
+export type ManagedAssetSlotKey =
+  | CulinaryImageKey
+  | 'brandLogoLight'
+  | 'brandLogoDark'
+  | 'custom';
+
 export interface StoredAsset {
   id: string;
   title: string;
-  slotKey: CulinaryImageKey | 'custom';
+  slotKey: ManagedAssetSlotKey;
   imageUrl: string;
   altText: string;
   caption: string;
@@ -125,13 +133,22 @@ export interface PublicStorefrontSnapshot {
 
 const DATA_DIR = path.resolve(process.cwd(), '.chop-express-data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
+const SAFE_RASTER_DATA_URI_RE =
+  /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 
 export function sanitizeSafeImageUrl(url: string | undefined): string {
-  const trimmed = (url || '').trim().slice(0, 800);
+  const trimmed = (url || '').trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('/')) return trimmed;
+  if (trimmed.startsWith('data:')) {
+    if (trimmed.length <= 760_000 && SAFE_RASTER_DATA_URI_RE.test(trimmed)) {
+      return trimmed;
+    }
+    return '';
+  }
+  const bounded = trimmed.slice(0, 800);
+  if (bounded.startsWith('/') && !bounded.startsWith('//')) return bounded;
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(bounded);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       return parsed.toString();
     }
@@ -153,6 +170,8 @@ function defaultSiteSettings(): StoredSiteSettings {
     heroSubheadline:
       'Smoky firewood-grade Party Jollof, sizzling Asun & suya grills, live small chops, and uniformed floor crews built for Lagos weddings, milestone Owambes, and corporate summits.',
     heroImageUrl: '',
+    logoLightUrl: '',
+    logoDarkUrl: '',
     bookingBannerText: 'Now Booking Q1/Q2 2027 Lagos Events · Island & Mainland Dispatch',
     whatsappNumber: SITE_CONFIG.whatsappNumber,
     phoneDisplay: SITE_CONFIG.phoneDisplay,

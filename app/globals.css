@@ -54,3 +54,36 @@ body {
     scroll-behavior: auto;
   }
 }
+
+/* Editorial culinary pop depth & fire-kissed highlight text */
+.text-pop-cream {
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.text-pop-brand {
+  text-shadow: 0 4px 18px rgba(245, 130, 32, 0.34);
+}
+
+.text-fire-gradient {
+  background-image: linear-gradient(115deg, #FFD08A 0%, #F58220 46%, #FF6B1A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(245, 130, 32, 0.38));
+}
+
+.text-fire-gradient-light {
+  background-image: linear-gradient(115deg, #D95B00 0%, #C24D00 52%, #8F3200 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(194, 77, 0, 0.14));
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

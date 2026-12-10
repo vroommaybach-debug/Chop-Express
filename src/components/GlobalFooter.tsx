@@ -7,6 +7,7 @@ import { SITE_CONFIG } from '@/src/config/site';
 import { LOCATION_CLUSTERS } from '@/src/data/lagosLocations';
 import { useStorefront } from '@/src/context/StorefrontContext';
 import BrandLogo from './BrandLogo';
+import StylizedHeadline from './StylizedHeadline';
 
 interface GlobalFooterProps {
   onOpenQuote?: () => void;
@@ -66,32 +67,39 @@ export default function GlobalFooter({
     );
   }
 
+  const brandWords = siteSettings.brandName.trim().split(/\s+/).filter(Boolean);
+  const wordFirst = (brandWords[0] || 'CHOP').toUpperCase();
+  const wordRest = brandWords.slice(1).join(' ').toUpperCase();
+
   return (
-    <footer className="bg-[#191817] text-[#FAF7F2] pb-20 md:pb-0">
+    <footer className="bg-[#191817] text-[#FAF7F2] pb-16 md:pb-0">
       {/* Zone 1: Editorial Pre-Footer CTA Band */}
       <div className="adire-weave-dark border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 py-10 sm:gap-8 sm:px-6 sm:py-14 lg:flex-row lg:items-center lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#F58220]">
+            <p className="text-[11px] font-semibold text-[#F58220] sm:text-xs">
               {siteSettings.bookingBannerText}
             </p>
-            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#FAF7F2] sm:text-4xl [text-wrap:balance]">
-              Your Guests Will Talk About the Food First.
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#FAF7F2] text-pop-cream sm:mt-3 sm:text-4xl [text-wrap:balance]">
+              <StylizedHeadline
+                text="Your Guests Will Talk About the Food First."
+                surface="dark"
+              />
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 sm:gap-3">
             <button
               type="button"
               onClick={onOpenQuote}
-              className="whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-5 py-3 text-xs font-bold text-[#191817] transition-colors hover:bg-[#FF9638]"
+              className="whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-4 py-2.5 text-xs font-bold text-[#191817] transition-colors hover:bg-[#FF9638] sm:px-5 sm:py-3"
             >
               Start 60-Second Quote
             </button>
             <button
               type="button"
               onClick={onBookTasting}
-              className="whitespace-nowrap shrink-0 rounded-lg border border-white/25 px-5 py-3 text-xs font-semibold text-[#FAF7F2] transition-colors hover:border-[#F58220] hover:text-[#F58220]"
+              className="whitespace-nowrap shrink-0 rounded-lg border border-white/25 px-4 py-2.5 text-xs font-semibold text-[#FAF7F2] transition-colors hover:border-[#F58220] hover:text-[#F58220] sm:px-5 sm:py-3"
             >
               Schedule a Tasting
             </button>
@@ -101,17 +109,17 @@ export default function GlobalFooter({
 
       {/* Zone 2: Brand & Live Operations Grid (4 Columns) */}
       <div className="border-t border-white/10">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-4 lg:px-8">
           {/* Col 1: Identity with Chop Express Logo */}
           <div>
             <Link href="/" className="inline-block">
               <BrandLogo brandName={siteSettings.brandName} surface="dark" size="md" />
             </Link>
-            <p className="mt-3 text-sm leading-relaxed text-[#C5BCB2]">
+            <p className="mt-3 text-xs leading-relaxed text-[#C5BCB2] sm:text-sm">
               Premier Nigerian party catering, Item 7 mastery, and full food-affairs logistics
               built for Lagos celebrations and executive boardrooms.
             </p>
-            <p className="mt-4 text-xs text-[#C5BCB2]">{siteSettings.dispatchHubs}</p>
+            <p className="mt-3 text-xs text-[#C5BCB2] sm:mt-4">{siteSettings.dispatchHubs}</p>
             <p className="mt-1 font-mono-tabular text-xs text-[#F58220]">
               {siteSettings.operatingHours}
             </p>
@@ -120,7 +128,7 @@ export default function GlobalFooter({
           {/* Col 2: Services & Menus */}
           <div>
             <p className="text-xs font-semibold text-[#F58220]">Services &amp; Menus</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#C5BCB2]">
+            <ul className="mt-3 space-y-2 text-xs text-[#C5BCB2] sm:mt-4 sm:space-y-2.5 sm:text-sm">
               <li>
                 <Link href="/#menus" className="transition-colors hover:text-[#FAF7F2]">
                   Item 7 Classics
@@ -156,7 +164,7 @@ export default function GlobalFooter({
           {/* Col 3: Company & Trust */}
           <div>
             <p className="text-xs font-semibold text-[#F58220]">Company &amp; Trust</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#C5BCB2]">
+            <ul className="mt-3 space-y-2 text-xs text-[#C5BCB2] sm:mt-4 sm:space-y-2.5 sm:text-sm">
               <li>
                 <Link href="/#events" className="transition-colors hover:text-[#FAF7F2]">
                   Past Events Portfolio
@@ -188,7 +196,7 @@ export default function GlobalFooter({
           {/* Col 4: Direct Channels */}
           <div>
             <p className="text-xs font-semibold text-[#F58220]">Direct Channels</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#C5BCB2]">
+            <ul className="mt-3 space-y-2 text-xs text-[#C5BCB2] sm:mt-4 sm:space-y-2.5 sm:text-sm">
               <li>
                 <a
                   href={buildWhatsAppUrl(
@@ -248,7 +256,7 @@ export default function GlobalFooter({
 
       {/* Zone 3: Collapsible SEO "Areas We Serve in Lagos" Coverage Directory */}
       <div className="border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
           <button
             type="button"
             onClick={() => setDirectoryOpen((prev) => !prev)}
@@ -271,11 +279,11 @@ export default function GlobalFooter({
           </button>
 
           {directoryOpen && (
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-5 grid gap-5 sm:mt-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
               {LOCATION_CLUSTERS.map((cluster) => (
                 <div key={cluster}>
                   <p className="text-xs font-semibold text-[#FAF7F2]">{cluster}</p>
-                  <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#C5BCB2]">
+                  <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#C5BCB2] sm:mt-2.5">
                     {getLocationsByClusterLive(cluster).map((loc) => (
                       <li key={loc.slug}>
                         <Link
@@ -296,25 +304,34 @@ export default function GlobalFooter({
 
       {/* Zone 4: Oversized Sculptural Wordmark with Emboss-on-Hover Relief */}
       <div className="border-t border-white/10 overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <div
             onMouseEnter={() => setWordmarkHovered(true)}
             onMouseLeave={() => setWordmarkHovered(false)}
-            className="select-none text-center font-display text-[11vw] font-bold leading-none tracking-tight transition-all duration-300 sm:text-7xl lg:text-8xl"
+            className="select-none text-center font-display text-[10vw] font-bold leading-none tracking-tight transition-all duration-300 sm:text-7xl lg:text-8xl"
             style={{
-              color: wordmarkHovered ? '#FAF7F2' : 'rgba(250, 247, 242, 0.16)',
               transform: wordmarkHovered ? 'translateY(-4px)' : 'translateY(0px)',
               textShadow: wordmarkHovered
                 ? '0 14px 36px rgba(245, 130, 32, 0.55)'
                 : '0 2px 0 rgba(255, 255, 255, 0.04)',
             }}
           >
-            {siteSettings.brandName.toUpperCase()}
+            <span style={{ color: wordmarkHovered ? '#FAF7F2' : 'rgba(250, 247, 242, 0.16)' }}>
+              {wordFirst}
+            </span>
+            {wordRest && (
+              <span
+                className="ml-3 italic"
+                style={{ color: wordmarkHovered ? '#F58220' : 'rgba(245, 130, 32, 0.25)' }}
+              >
+                {wordRest}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Zone 5: Standardized Legal & Attribution Rail */}
+      {/* Zone 5: Standardized Legal & Attribution Rail (Admin route kept private via /admin & /.admin) */}
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-[#C5BCB2] sm:flex-row sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -326,10 +343,6 @@ export default function GlobalFooter({
             <span aria-hidden="true">·</span>
             <Link href="/partners" className="hover:text-[#FAF7F2]">
               B2B Terms
-            </Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/admin" className="hover:text-[#FAF7F2]">
-              Admin
             </Link>
           </div>
 

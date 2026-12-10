@@ -6,6 +6,7 @@ import TopBar from './TopBar';
 import GlobalFooter from './GlobalFooter';
 import QuoteEstimator from './QuoteEstimator';
 import SmartImage from './SmartImage';
+import StylizedHeadline from './StylizedHeadline';
 import { useStorefront } from '@/src/context/StorefrontContext';
 import { submitCustomerInquiry } from '@/src/lib/inquiries';
 
@@ -78,28 +79,31 @@ export default function PartnersClient() {
       <TopBar onOpenQuote={() => setQuoteOpen(true)} />
 
       <main>
-        <section className="adire-weave-light border-b border-[#191817]/10 py-14 sm:py-20">
-          <div className="mx-auto grid max-w-7xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="flex flex-col justify-between gap-6 lg:col-span-6">
+        <section className="adire-weave-light border-b border-[#191817]/10 py-10 sm:py-20">
+          <div className="mx-auto grid max-w-7xl items-stretch gap-7 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:px-8">
+            <div className="flex flex-col justify-between gap-5 sm:gap-6 lg:col-span-6">
               <div>
-                <p className="text-xs font-semibold text-[#C24D00]">
+                <p className="text-[11px] font-semibold text-[#C24D00] sm:text-xs">
                   Chop Express B2B · Event Planners &amp; Corporate Procurement
                 </p>
-                <h1 className="mt-3 font-display text-[clamp(2.2rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#191817] [text-wrap:balance]">
-                  Your Zero-Drama Food Affairs Partner Across Lagos.
+                <h1 className="mt-2.5 font-display text-[clamp(1.7rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#191817] sm:mt-3 [text-wrap:balance]">
+                  <StylizedHeadline
+                    text="Your Zero-Drama Food Affairs Partner Across Lagos."
+                    surface="light"
+                  />
                 </h1>
-                <p className="mt-4 text-base leading-relaxed text-[#57514B]">
+                <p className="mt-3 text-sm leading-relaxed text-[#57514B] sm:mt-4 sm:text-base">
                   When your planning reputation is on the line, cold food or late caterers are
                   never an option. Plug Chop Express into your vendor roster for guaranteed
                   pre-seating arrival, sharp uniformed servers, and protected B2B partner rates.
                 </p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
                 {B2B_SPECS.map((spec) => (
                   <div
                     key={spec.title}
-                    className="rounded-xl border border-[#191817]/10 bg-white p-4"
+                    className="rounded-xl border border-[#191817]/10 bg-white p-3.5 sm:p-4"
                   >
                     <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1B4D3E]">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -114,7 +118,7 @@ export default function PartnersClient() {
             </div>
 
             <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#191817]/15 bg-[#191817] text-[#FAF7F2] lg:col-span-6">
-              <div className="relative h-56 w-full sm:h-64">
+              <div className="relative h-48 w-full sm:h-64">
                 <SmartImage
                   src={boxVisual.src}
                   fallbackSrc={boxVisual.fallbackSrc}
@@ -126,12 +130,12 @@ export default function PartnersClient() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#191817] via-[#191817]/20 to-transparent" />
               </div>
 
-              <form onSubmit={handlePartnerInquiry} className="grid gap-4 p-6 sm:p-8">
+              <form onSubmit={handlePartnerInquiry} className="grid gap-4 p-5 sm:p-8">
                 <div>
                   <p className="text-xs font-semibold text-[#F58220]">
                     Priority Partner Onboarding
                   </p>
-                  <h2 className="mt-1 font-display text-2xl font-semibold">
+                  <h2 className="mt-1 font-display text-xl font-semibold sm:text-2xl">
                     Request B2B Rate Card &amp; Tasting Slot
                   </h2>
                 </div>

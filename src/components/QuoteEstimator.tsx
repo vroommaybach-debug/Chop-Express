@@ -174,16 +174,16 @@ export default function QuoteEstimator({
   if (mode === 'modal' && !isOpen) return null;
 
   const content = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* Header & Step Progress */}
-      <div className="flex items-start justify-between gap-4 border-b border-[#191817]/10 pb-4">
+      <div className="flex items-start justify-between gap-3 border-b border-[#191817]/10 pb-3 sm:gap-4 sm:pb-4">
         <div className="flex items-start gap-3">
           <BrandLogo size="sm" surface="light" showWordmark={false} className="mt-0.5 hidden sm:inline-flex" />
           <div>
-            <p className="text-xs font-semibold text-[#C24D00]">
+            <p className="text-[11px] font-semibold text-[#C24D00] sm:text-xs">
               Step {step} of 3 · Instant Lagos Naira Estimate
             </p>
-            <h2 className="mt-1 font-display text-2xl font-semibold text-[#191817]">
+            <h2 className="mt-0.5 font-display text-xl font-semibold text-[#191817] sm:mt-1 sm:text-2xl">
               {step === 1 && 'Event Type & Lagos Hub'}
               {step === 2 && 'Guest Volume & Schedule'}
               {step === 3 && 'Item 7 Tier & Side Dishes'}
@@ -195,7 +195,7 @@ export default function QuoteEstimator({
             type="button"
             onClick={onClose}
             aria-label="Close Quote Estimator"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#191817]/15 text-[#191817] transition-colors hover:bg-[#F2ECE4]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#191817]/15 text-[#191817] transition-colors hover:bg-[#F2ECE4] sm:h-10 sm:w-10"
           >
             <X className="h-4 w-4" />
           </button>
@@ -203,17 +203,17 @@ export default function QuoteEstimator({
       </div>
 
       {/* Step Indicator */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         {[
-          { num: 1 as const, label: '01. Event & Area' },
-          { num: 2 as const, label: '02. Guests & Date' },
-          { num: 3 as const, label: '03. Menu & Estimate' },
+          { num: 1 as const, label: '01. Event' },
+          { num: 2 as const, label: '02. Guests' },
+          { num: 3 as const, label: '03. Estimate' },
         ].map((item) => (
           <button
             key={item.num}
             type="button"
             onClick={() => setStep(item.num)}
-            className={`whitespace-nowrap truncate rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors ${
+            className={`whitespace-nowrap truncate rounded-lg border px-2 py-1.5 text-center text-[11px] font-medium transition-colors sm:px-3 sm:py-2 sm:text-left sm:text-xs ${
               step === item.num
                 ? 'border-[#191817] bg-[#191817] text-[#FAF7F2]'
                 : 'border-[#191817]/10 bg-[#F2ECE4] text-[#57514B] hover:text-[#191817]'
@@ -587,7 +587,7 @@ export default function QuoteEstimator({
 
   if (mode === 'embedded') {
     return (
-      <div className="rounded-2xl border border-[#191817]/15 bg-white p-6 sm:p-8">
+      <div className="rounded-2xl border border-[#191817]/15 bg-white p-4 sm:p-8">
         {content}
       </div>
     );
@@ -598,9 +598,9 @@ export default function QuoteEstimator({
       role="dialog"
       aria-modal="true"
       aria-label="Chop Express 60-Second Quote Estimator"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191817]/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191817]/75 p-3 backdrop-blur-sm sm:p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#F58220]/40 bg-[#FAF7F2] p-6 sm:p-8">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#F58220]/40 bg-[#FAF7F2] p-4 sm:p-8">
         {content}
       </div>
     </div>

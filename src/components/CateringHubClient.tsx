@@ -6,6 +6,7 @@ import { ArrowRight, MapPin, Search } from 'lucide-react';
 import TopBar from './TopBar';
 import GlobalFooter from './GlobalFooter';
 import QuoteEstimator, { type QuotePrefill } from './QuoteEstimator';
+import StylizedHeadline from './StylizedHeadline';
 import { LOCATION_CLUSTERS, type LocationCluster } from '@/src/data/lagosLocations';
 import { useStorefront } from '@/src/context/StorefrontContext';
 
@@ -38,28 +39,32 @@ export default function CateringHubClient() {
       <TopBar onOpenQuote={() => openQuote()} />
 
       <main>
-        <section className="adire-weave-light border-b border-[#191817]/10 py-14 sm:py-20">
+        <section className="adire-weave-light border-b border-[#191817]/10 py-10 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p className="text-xs font-semibold text-[#C24D00]">
+            <p className="text-[11px] font-semibold text-[#C24D00] sm:text-xs">
               Lagos-Wide Dispatch · {locations.length} Active Neighborhood Hubs
             </p>
-            <h1 className="mt-2 max-w-3xl font-display text-3xl font-bold tracking-tight text-[#191817] sm:text-5xl [text-wrap:balance]">
-              Event Catering &amp; Item 7 Coverage Across Island and Mainland Lagos.
+            <h1 className="mt-2 max-w-3xl font-display text-2xl font-bold tracking-tight text-[#191817] sm:text-5xl [text-wrap:balance]">
+              <StylizedHeadline
+                text="Event Catering & Item 7 Coverage Across Island and Mainland Lagos."
+                surface="light"
+                highlightTerms={['Item 7 Coverage', 'Island and Mainland Lagos', 'Item 7']}
+              />
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57514B]">
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#57514B] sm:mt-4 sm:text-base">
               Choose your neighborhood below to inspect local estate clearance notes, recommended
               Item 7 menus, and direct thermal dispatch availability.
             </p>
 
             {/* Filter & Search Bar */}
-            <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {(['All', ...LOCATION_CLUSTERS] as const).map((cluster) => (
                   <button
                     key={cluster}
                     type="button"
                     onClick={() => setActiveCluster(cluster)}
-                    className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2 ${
                       activeCluster === cluster
                         ? 'bg-[#F58220] font-bold text-[#191817]'
                         : 'border border-[#191817]/12 bg-white text-[#57514B] hover:text-[#191817]'
@@ -85,29 +90,29 @@ export default function CateringHubClient() {
           </div>
         </section>
 
-        <section className="py-14">
+        <section className="py-10 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {filtered.map((loc) => (
                 <article
                   key={loc.slug}
-                  className="flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-6"
+                  className="flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
                       <span className="font-medium text-[#57514B]">{loc.cluster}</span>
                       <span className="font-semibold text-[#1B4D3E]">
                         {loc.recommendedPackage.tier}
                       </span>
                     </div>
-                    <h2 className="mt-2 flex items-center gap-1.5 font-display text-2xl font-semibold text-[#191817]">
+                    <h2 className="mt-1.5 flex items-center gap-1.5 font-display text-xl font-semibold text-[#191817] sm:mt-2 sm:text-2xl">
                       <MapPin className="h-4 w-4 shrink-0 text-[#C24D00]" />
                       {loc.name}
                     </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-[#57514B]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#57514B] sm:mt-2 sm:text-sm">
                       {loc.heroHeadline}
                     </p>
-                    <p className="mt-3 text-xs text-[#57514B]">
+                    <p className="mt-2.5 text-[11px] text-[#57514B] sm:mt-3 sm:text-xs">
                       Venues: {loc.landmarkVenues.slice(0, 3).join(' · ')}
                     </p>
                   </div>
