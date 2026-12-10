@@ -11,18 +11,22 @@ import {
 import { CULINARY_IMAGES, type CulinaryImageKey } from '@/src/lib/culinaryAssets';
 import {
   MENU_CATEGORIES,
-  PORTFOLIO_CASE_STUDIES,
   type MenuCategory,
   type MenuCategoryId,
   type MenuDish,
   type PortfolioCaseStudy,
 } from '@/src/data/menusAndEvents';
 import {
-  LAGOS_LOCATIONS,
   type LagosLocation,
   type LocationCluster,
 } from '@/src/data/lagosLocations';
-import type { ManagedAssetSlotKey, PublicStorefrontSnapshot } from '@/src/lib/serverStore';
+import type { HubDesignSystemKey } from '@/src/lib/hubDesignSystems';
+import { buildLiveLocations, buildLivePortfolio } from '@/src/lib/liveCatalog';
+import type {
+  ManagedAssetSlotKey,
+  PublicStorefrontSnapshot,
+  StoredCustomLocation,
+} from '@/src/lib/serverStore';
 
 export interface LiveSiteSettings {
   brandName: string;
@@ -74,13 +78,20 @@ export interface ManagedPortfolioRecord extends PortfolioCaseStudy {
 export interface LocationOverrideRecord {
   slug: string;
   name: string;
+  cluster?: LocationCluster;
+  designSystem?: HubDesignSystemKey;
+  heroImageUrl?: string;
   heroHeadline: string;
   localIntro: string;
+  landmarkVenues?: string[];
   recommendedPackageName: string;
   recommendedTier: PackageTier;
   logisticsNote: string;
   faqQuestion: string;
   faqAnswer: string;
+  testimonialQuote?: string;
+  testimonialAuthor?: string;
+  testimonialEventType?: string;
   active: boolean;
 }
 
@@ -141,6 +152,9 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   const [managedAssets, setManagedAssets] = useState<ManagedAssetRecord[]>([]);
   const [cmsMenus, setCmsMenus] = useState<ManagedMenuDishRecord[]>([]);
   const [cmsPortfolio, setCmsPortfolio] = useState<ManagedPortfolioRecord[]>([]);
+  const [deletedPortfolioIds, setDeletedPortfolioIds] = useState<string[]>([]);
+  const [customLocations, setCustomLocations] = useState<StoredCustomLocation[]>([]);
+  const [deletedLocationSlugs, setDeletedLocationSlugs] = useState<string[]>([]);
   const [locationOverridesMap, setLocationOverridesMap] = useState<
     Record<string, LocationOverrideRecord>
   >({});
@@ -225,19 +239,38 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       );
     }
 
+    if (Array.isArray(snap.deletedPortfolioIds)) {
+      setDeletedPortfolioIds(snap.deletedPortfolioIds);
+    }
+
+    if (Array.isArray(snap.customLocations)) {
+      setCustomLocations(snap.customLocations);
+    }
+
+    if (Array.isArray(snap.deletedLocationSlugs)) {
+      setDeletedLocationSlugs(snap.deletedLocationSlugs);
+    }
+
     if (snap.locationOverrides && typeof snap.locationOverrides === 'object') {
       const nextMap: Record<string, LocationOverrideRecord> = {};
       Object.entries(snap.locationOverrides).forEach(([slug, ov]) => {
         nextMap[slug] = {
           slug: ov.slug || slug,
           name: ov.name,
+          cluster: ov.cluster,
+          designSystem: ov.designSystem,
+          heroImageUrl: ov.heroImageUrl,
           heroHeadline: ov.heroHeadline,
           localIntro: ov.localIntro,
+          landmarkVenues: ov.landmarkVenues,
           recommendedPackageName: ov.recommendedPackageName,
           recommendedTier: ov.recommendedTier,
           logisticsNote: ov.logisticsNote,
           faqQuestion: ov.faqQuestion,
           faqAnswer: ov.faqAnswer,
+          testimonialQuote: ov.testimonialQuote,
+          testimonialAuthor: ov.testimonialAuthor,
+          testimonialEventType: ov.testimonialEventType,
           active: ov.active,
         };
       });
@@ -358,53 +391,42 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   }, [allMenuDishes]);
 
   const portfolioStudies = useMemo<ManagedPortfolioRecord[]>(() => {
-    const byId = new Map<string, ManagedPortfolioRecord>();
-    cmsPortfolio.forEach((p) => byId.set(p.id, p));
-
-    const merged: ManagedPortfolioRecord[] = [];
-    const seenIds = new Set<string>();
-
-    PORTFOLIO_CASE_STUDIES.forEach((study) => {
-      seenIds.add(study.id);
-      const override = byId.get(study.id);
-      if (override) {
-        merged.push(override);
-      } else {
-        merged.push({ ...study, active: true, isCustomOverride: false });
-      }
+    return buildLivePortfolio({
+      cmsPortfolio: cmsPortfolio.map((p) => ({
+        id: p.id,
+        title: p.title,
+        eventType: p.eventType,
+        locationName: p.locationName,
+        locationSlug: p.locationSlug,
+        guestsServed: p.guestsServed,
+        serviceWindow: p.serviceWindow,
+        menuHighlights: p.menuHighlights,
+        outcomeQuote: p.outcomeQuote,
+        imageUrl: p.imageUrl || '',
+        imageKey: p.imageKey,
+        active: p.active,
+      })),
+      deletedPortfolioIds,
     });
-
-    cmsPortfolio.forEach((study) => {
-      if (!seenIds.has(study.id)) {
-        merged.push(study);
-      }
-    });
-
-    return merged.filter((s) => s.active);
-  }, [cmsPortfolio]);
+  }, [cmsPortfolio, deletedPortfolioIds]);
 
   const locations = useMemo<LagosLocation[]>(() => {
-    return LAGOS_LOCATIONS.map((loc) => {
-      const ov = locationOverridesMap[loc.slug];
-      if (!ov) return loc;
-      return {
-        ...loc,
-        name: ov.name || loc.name,
-        heroHeadline: ov.heroHeadline || loc.heroHeadline,
-        localIntro: ov.localIntro || loc.localIntro,
-        logisticsNote: ov.logisticsNote || loc.logisticsNote,
-        recommendedPackage: {
-          ...loc.recommendedPackage,
-          name: ov.recommendedPackageName || loc.recommendedPackage.name,
-          tier: ov.recommendedTier || loc.recommendedPackage.tier,
-        },
-        localFaq: {
-          question: ov.faqQuestion || loc.localFaq.question,
-          answer: ov.faqAnswer || loc.localFaq.answer,
-        },
+    const serverOverrides: Record<
+      string,
+      import('@/src/lib/serverStore').StoredLocationOverride
+    > = {};
+    Object.entries(locationOverridesMap).forEach(([slug, ov]) => {
+      serverOverrides[slug] = {
+        ...ov,
+        updatedAt: '',
       };
     });
-  }, [locationOverridesMap]);
+    return buildLiveLocations({
+      locationOverrides: serverOverrides,
+      customLocations,
+      deletedLocationSlugs,
+    });
+  }, [locationOverridesMap, customLocations, deletedLocationSlugs]);
 
   const value = useMemo<StorefrontContextValue>(() => {
     const getLocationsByClusterLive = (cluster: LocationCluster) =>

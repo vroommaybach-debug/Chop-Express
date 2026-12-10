@@ -1,5 +1,10 @@
 import { SITE_CONFIG, TIER_PRICING } from '@/src/config/site';
-import { LAGOS_LOCATIONS, type LagosLocation } from '@/src/data/lagosLocations';
+import {
+  LAGOS_LOCATIONS,
+  resolveHubDesignSystem,
+  type LagosLocation,
+} from '@/src/data/lagosLocations';
+import { getHubDesignSystemConfig } from '@/src/lib/hubDesignSystems';
 
 export function getCanonicalUrl(path: string): string {
   const base = SITE_CONFIG.siteUrl.replace(/\/+$/, '');
@@ -36,7 +41,7 @@ function buildTierOfferCatalog(baseUrl: string) {
   };
 }
 
-export function buildHomeJsonLd() {
+export function buildHomeJsonLd(liveLocations: LagosLocation[] = LAGOS_LOCATIONS) {
   const baseUrl = SITE_CONFIG.siteUrl.replace(/\/+$/, '');
   const url = getCanonicalUrl('/');
   const ogImage = `${baseUrl}${SITE_CONFIG.ogImageUrl}`;
@@ -65,7 +70,7 @@ export function buildHomeJsonLd() {
           addressRegion: 'LA',
           addressCountry: 'NG',
         },
-        areaServed: LAGOS_LOCATIONS.map((loc) => ({
+        areaServed: liveLocations.map((loc) => ({
           '@type': 'Place',
           name: `${loc.name}, Lagos, Nigeria`,
           url: getCanonicalUrl(`/catering/${loc.slug}`),
@@ -98,8 +103,8 @@ export function buildHomeJsonLd() {
       {
         '@type': 'ItemList',
         '@id': `${baseUrl}/#curated-hubs`,
-        name: 'Chop Express Curated Landing Pages & 26 Lagos Catering Hubs',
-        numberOfItems: LAGOS_LOCATIONS.length + 3,
+        name: `Chop Express Curated Landing Pages & ${liveLocations.length} Lagos Catering Hubs`,
+        numberOfItems: liveLocations.length + 3,
         itemListElement: [
           {
             '@type': 'ListItem',
@@ -110,7 +115,7 @@ export function buildHomeJsonLd() {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'Lagos 26-Hub Catering Directory',
+            name: `Lagos ${liveLocations.length}-Hub Catering Directory`,
             url: `${baseUrl}/catering`,
           },
           {
@@ -119,7 +124,7 @@ export function buildHomeJsonLd() {
             name: 'B2B Event Planner Portal',
             url: `${baseUrl}/partners`,
           },
-          ...LAGOS_LOCATIONS.map((loc, index) => ({
+          ...liveLocations.map((loc, index) => ({
             '@type': 'ListItem',
             position: index + 4,
             name: `Event Catering in ${loc.name}, Lagos`,
@@ -160,7 +165,7 @@ export function buildHomeJsonLd() {
   };
 }
 
-export function buildDirectoryJsonLd() {
+export function buildDirectoryJsonLd(liveLocations: LagosLocation[] = LAGOS_LOCATIONS) {
   const baseUrl = SITE_CONFIG.siteUrl.replace(/\/+$/, '');
   const directoryUrl = getCanonicalUrl('/catering');
 
@@ -170,9 +175,9 @@ export function buildDirectoryJsonLd() {
       {
         '@type': 'CollectionPage',
         '@id': `${directoryUrl}#collection`,
-        name: 'Lagos Catering Directory — 26 Island & Mainland Hubs | Chop Express',
+        name: `Lagos Catering Directory — ${liveLocations.length} Island & Mainland Hubs | Chop Express`,
         description:
-          'Complete 26-hub directory for Chop Express event catering, Item 7 packages, and gate-pass logistics across Island and Mainland Lagos.',
+          `Complete ${liveLocations.length}-hub directory for Chop Express event catering, Item 7 packages, and gate-pass logistics across Island and Mainland Lagos.`,
         url: directoryUrl,
         isPartOf: { '@id': `${baseUrl}/#website` },
         about: { '@id': `${baseUrl}/#organization` },
@@ -189,22 +194,25 @@ export function buildDirectoryJsonLd() {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'Lagos 26-Hub Catering Directory',
+            name: `Lagos ${liveLocations.length}-Hub Catering Directory`,
             item: directoryUrl,
           },
         ],
       },
       {
         '@type': 'ItemList',
-        name: '26 Lagos Neighborhood Catering Hubs',
-        numberOfItems: LAGOS_LOCATIONS.length,
-        itemListElement: LAGOS_LOCATIONS.map((loc, index) => ({
-          '@type': 'ListItem',
-          position: index + 1,
-          name: `${loc.name} Catering Hub (${loc.cluster})`,
-          description: loc.seoDescription,
-          url: getCanonicalUrl(`/catering/${loc.slug}`),
-        })),
+        name: `${liveLocations.length} Lagos Neighborhood Catering Hubs`,
+        numberOfItems: liveLocations.length,
+        itemListElement: liveLocations.map((loc, index) => {
+          const styleCfg = getHubDesignSystemConfig(resolveHubDesignSystem(loc), loc.cluster);
+          return {
+            '@type': 'ListItem',
+            position: index + 1,
+            name: `${loc.name} Catering Hub (${loc.cluster} · ${styleCfg.name})`,
+            description: loc.seoDescription,
+            url: getCanonicalUrl(`/catering/${loc.slug}`),
+          };
+        }),
       },
     ],
   };
@@ -250,7 +258,10 @@ export function buildPartnersJsonLd() {
 export function buildLocationJsonLd(location: LagosLocation) {
   const baseUrl = SITE_CONFIG.siteUrl.replace(/\/+$/, '');
   const url = getCanonicalUrl(`/catering/${location.slug}`);
-  const ogImage = `${baseUrl}${SITE_CONFIG.ogImageUrl}`;
+  const rawImg = location.heroImageUrl && !location.heroImageUrl.startsWith('data:')
+    ? location.heroImageUrl
+    : SITE_CONFIG.ogImageUrl;
+  const ogImage = rawImg.startsWith('http') ? rawImg : `${baseUrl}${rawImg}`;
 
   return {
     '@context': 'https://schema.org',

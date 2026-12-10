@@ -1,8 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE_CONFIG, TIER_PRICING, type PackageTier } from '@/src/config/site';
+import type { PackageTier } from '@/src/config/site';
+import { SITE_CONFIG, TIER_PRICING } from '@/src/config/site';
+import type { LocationCluster } from '@/src/data/lagosLocations';
 import type { CulinaryImageKey } from '@/src/lib/culinaryAssets';
+import type { HubDesignSystemKey } from '@/src/lib/hubDesignSystems';
 import type { MenuCategoryId, PortfolioCaseStudy } from '@/src/data/menusAndEvents';
 
 export interface StoredSiteSettings {
@@ -78,14 +81,47 @@ export interface StoredPortfolioStudy {
 export interface StoredLocationOverride {
   slug: string;
   name: string;
+  cluster?: LocationCluster;
+  designSystem?: HubDesignSystemKey;
+  heroImageUrl?: string;
   heroHeadline: string;
   localIntro: string;
+  landmarkVenues?: string[];
   recommendedPackageName: string;
   recommendedTier: PackageTier;
   logisticsNote: string;
   faqQuestion: string;
   faqAnswer: string;
+  testimonialQuote?: string;
+  testimonialAuthor?: string;
+  testimonialEventType?: string;
   active: boolean;
+  updatedAt: string;
+}
+
+export interface StoredCustomLocation {
+  slug: string;
+  name: string;
+  cluster: LocationCluster;
+  designSystem: HubDesignSystemKey;
+  heroImageUrl: string;
+  heroHeadline: string;
+  seoTitle: string;
+  seoDescription: string;
+  localIntro: string;
+  landmarkVenues: string[];
+  recommendedPackageName: string;
+  recommendedTier: PackageTier;
+  recommendedHighlight: string;
+  logisticsNote: string;
+  faqQuestion: string;
+  faqAnswer: string;
+  testimonialQuote: string;
+  testimonialAuthor: string;
+  testimonialEventType: string;
+  lat: number;
+  lng: number;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -118,7 +154,10 @@ export interface ServerStoreData {
   assets: StoredAsset[];
   menus: StoredMenuDish[];
   portfolio: StoredPortfolioStudy[];
+  deletedPortfolioIds: string[];
   locationOverrides: Record<string, StoredLocationOverride>;
+  customLocations: StoredCustomLocation[];
+  deletedLocationSlugs: string[];
   inquiries: StoredInquiry[];
 }
 
@@ -127,7 +166,10 @@ export interface PublicStorefrontSnapshot {
   assets: StoredAsset[];
   menus: StoredMenuDish[];
   portfolio: StoredPortfolioStudy[];
+  deletedPortfolioIds: string[];
   locationOverrides: Record<string, StoredLocationOverride>;
+  customLocations: StoredCustomLocation[];
+  deletedLocationSlugs: string[];
   version: number;
 }
 
@@ -196,7 +238,10 @@ function createInitialStore(): ServerStoreData {
     assets: [],
     menus: [],
     portfolio: [],
+    deletedPortfolioIds: [],
     locationOverrides: {},
+    customLocations: [],
+    deletedLocationSlugs: [],
     inquiries: [],
   };
 }
@@ -230,10 +275,17 @@ export function readServerStore(): ServerStoreData {
         assets: Array.isArray(parsed.assets) ? parsed.assets : [],
         menus: Array.isArray(parsed.menus) ? parsed.menus : [],
         portfolio: Array.isArray(parsed.portfolio) ? parsed.portfolio : [],
+        deletedPortfolioIds: Array.isArray(parsed.deletedPortfolioIds)
+          ? parsed.deletedPortfolioIds.filter((s): s is string => typeof s === 'string')
+          : [],
         locationOverrides:
           parsed.locationOverrides && typeof parsed.locationOverrides === 'object'
             ? parsed.locationOverrides
             : {},
+        customLocations: Array.isArray(parsed.customLocations) ? parsed.customLocations : [],
+        deletedLocationSlugs: Array.isArray(parsed.deletedLocationSlugs)
+          ? parsed.deletedLocationSlugs.filter((s): s is string => typeof s === 'string')
+          : [],
         inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : [],
       };
       g.__chopStoreData = hydrated;
@@ -280,7 +332,10 @@ export function getPublicStorefrontSnapshot(): PublicStorefrontSnapshot {
     assets: store.assets,
     menus: store.menus,
     portfolio: store.portfolio,
+    deletedPortfolioIds: store.deletedPortfolioIds,
     locationOverrides: store.locationOverrides,
+    customLocations: store.customLocations,
+    deletedLocationSlugs: store.deletedLocationSlugs,
     version: g.__chopStoreVersion || Date.now(),
   };
 }

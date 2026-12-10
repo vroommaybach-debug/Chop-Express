@@ -38,9 +38,23 @@ import {
   useStorefront,
   type ManagedAssetRecord,
   type ManagedMenuDishRecord,
+  type ManagedPortfolioRecord,
 } from '@/src/context/StorefrontContext';
+import {
+  LOCATION_CLUSTERS,
+  resolveHubDesignSystem,
+  type LagosLocation,
+  type LocationCluster,
+} from '@/src/data/lagosLocations';
 import { MENU_CATEGORIES, type MenuCategoryId, type PortfolioCaseStudy } from '@/src/data/menusAndEvents';
 import { CULINARY_IMAGES, type CulinaryImageKey } from '@/src/lib/culinaryAssets';
+import {
+  HUB_DESIGN_SYSTEMS,
+  HUB_DESIGN_SYSTEM_KEYS,
+  getDefaultDesignSystemForCluster,
+  getHubDesignSystemConfig,
+  type HubDesignSystemKey,
+} from '@/src/lib/hubDesignSystems';
 import { uploadCmsImageFile } from '@/src/lib/imageUpload';
 import type { ManagedAssetSlotKey, StoredInquiry } from '@/src/lib/serverStore';
 import BrandLogo from './BrandLogo';
@@ -65,7 +79,7 @@ const NAV_ITEMS: Array<{
   { id: 'assets', label: 'Media & Assets', shortLabel: 'Media', icon: ImageIcon },
   { id: 'menus', label: 'Menus & Pricing', shortLabel: 'Menus', icon: UtensilsCrossed },
   { id: 'portfolio', label: 'Event Portfolio', shortLabel: 'Events', icon: Briefcase },
-  { id: 'locations', label: 'Lagos 26 Hubs', shortLabel: 'Hubs', icon: MapPin },
+  { id: 'locations', label: 'Lagos Hubs & Styles', shortLabel: 'Hubs', icon: MapPin },
   { id: 'settings', label: 'Site & Hero Config', shortLabel: 'Settings', icon: Settings },
   { id: 'inquiries', label: 'Leads & Quotes', shortLabel: 'Leads', icon: Inbox },
 ];
@@ -376,38 +390,63 @@ export default function AdminDashboardClient({
     active: true,
   });
 
-  // Locations Form
+  // Locations Form & Add-Area Drawer
   const [selectedLocSlug, setSelectedLocSlug] = useState(locations[0]?.slug || 'lekki-phase-1');
   const [locSearch, setLocSearch] = useState('');
+  const [newAreaOpen, setNewAreaOpen] = useState(false);
+  const [confirmDeleteLocSlug, setConfirmDeleteLocSlug] = useState<string | null>(null);
+  const [confirmDeleteCaseId, setConfirmDeleteCaseId] = useState<string | null>(null);
+
   const activeLocationObj = useMemo(
     () => locations.find((l) => l.slug === selectedLocSlug) || locations[0],
     [locations, selectedLocSlug]
   );
-  const [locForm, setLocForm] = useState({
-    name: activeLocationObj.name,
-    heroHeadline: activeLocationObj.heroHeadline,
-    localIntro: activeLocationObj.localIntro,
-    recommendedPackageName: activeLocationObj.recommendedPackage.name,
-    recommendedTier: activeLocationObj.recommendedPackage.tier,
-    logisticsNote: activeLocationObj.logisticsNote,
-    faqQuestion: activeLocationObj.localFaq.question,
-    faqAnswer: activeLocationObj.localFaq.answer,
+
+  const buildLocFormFromObj = useCallback((loc: LagosLocation) => ({
+    name: loc.name,
+    cluster: loc.cluster,
+    designSystem: resolveHubDesignSystem(loc),
+    heroImageUrl: loc.heroImageUrl || '',
+    heroHeadline: loc.heroHeadline,
+    localIntro: loc.localIntro,
+    landmarkVenuesText: loc.landmarkVenues.join(', '),
+    recommendedPackageName: loc.recommendedPackage.name,
+    recommendedTier: loc.recommendedPackage.tier,
+    logisticsNote: loc.logisticsNote,
+    faqQuestion: loc.localFaq.question,
+    faqAnswer: loc.localFaq.answer,
+    testimonialQuote: loc.testimonial.quote,
+    testimonialAuthor: loc.testimonial.author,
+    testimonialEventType: loc.testimonial.eventType,
+  }), []);
+
+  const [locForm, setLocForm] = useState(() => buildLocFormFromObj(activeLocationObj));
+
+  const [newAreaForm, setNewAreaForm] = useState({
+    name: '',
+    slug: '',
+    cluster: 'Island Luxury & Corporate' as LocationCluster,
+    designSystem: 'swiss-editorial' as HubDesignSystemKey,
+    heroImageUrl: '',
+    heroHeadline: '',
+    localIntro: '',
+    landmarkVenuesText: '',
+    recommendedPackageName: '',
+    recommendedTier: 'Premium' as PackageTier,
+    logisticsNote: '',
+    faqQuestion: '',
+    faqAnswer: '',
+    testimonialQuote: '',
+    testimonialAuthor: '',
   });
 
   const handleSelectLocation = (slug: string) => {
     setSelectedLocSlug(slug);
+    setConfirmDeleteLocSlug(null);
+    setNewAreaOpen(false);
     const target = locations.find((l) => l.slug === slug);
     if (target) {
-      setLocForm({
-        name: target.name,
-        heroHeadline: target.heroHeadline,
-        localIntro: target.localIntro,
-        recommendedPackageName: target.recommendedPackage.name,
-        recommendedTier: target.recommendedPackage.tier,
-        logisticsNote: target.logisticsNote,
-        faqQuestion: target.localFaq.question,
-        faqAnswer: target.localFaq.answer,
-      });
+      setLocForm(buildLocFormFromObj(target));
     }
   };
 
@@ -867,12 +906,167 @@ export default function AdminDashboardClient({
         }),
       });
       await broadcastCmsUpdate();
-      showToast('success', `Updated ${locForm.name} landing page content live.`);
+      showToast('success', `Updated ${locForm.name} landing page, image & style live.`);
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to save location override.');
+      showToast('error', err instanceof Error ? err.message : 'Failed to save hub updates.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleCreateLocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAreaForm.name.trim()) {
+      showToast('error', 'Enter a neighborhood name first.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = (await adminFetch('/api/admin/cms', {
+        method: 'POST',
+        body: JSON.stringify({
+          kind: 'locationCreate',
+          data: newAreaForm,
+        }),
+      })) as { location?: { slug: string; name: string } };
+      await broadcastCmsUpdate();
+      setNewAreaOpen(false);
+      if (res.location?.slug) {
+        setSelectedLocSlug(res.location.slug);
+        setLocForm({
+          name: newAreaForm.name.trim(),
+          cluster: newAreaForm.cluster,
+          designSystem: newAreaForm.designSystem,
+          heroImageUrl: newAreaForm.heroImageUrl,
+          heroHeadline:
+            newAreaForm.heroHeadline.trim() ||
+            `Elevated Item 7 & Live Party Catering in ${newAreaForm.name.trim()}.`,
+          localIntro:
+            newAreaForm.localIntro.trim() ||
+            `Chop Express brings piping-hot smoky Party Jollof, sizzling Asun stations, and uniformed stewards straight to estates and event halls in ${newAreaForm.name.trim()}.`,
+          landmarkVenuesText: newAreaForm.landmarkVenuesText || `${newAreaForm.name.trim()} Event Axis`,
+          recommendedPackageName:
+            newAreaForm.recommendedPackageName.trim() ||
+            `${newAreaForm.name.trim()} Signature Item 7 Experience`,
+          recommendedTier: newAreaForm.recommendedTier,
+          logisticsNote:
+            newAreaForm.logisticsNote.trim() ||
+            `Early-morning thermal-locked dispatch across ${newAreaForm.name.trim()} ensures piping hot arrival 90 minutes ahead of guest seating.`,
+          faqQuestion:
+            newAreaForm.faqQuestion.trim() ||
+            `Do you manage estate gate passes and live setups in ${newAreaForm.name.trim()}?`,
+          faqAnswer:
+            newAreaForm.faqAnswer.trim() ||
+            `Yes. Our dispatch coordinators handle gate clearance in ${newAreaForm.name.trim()} 24 hours ahead and bring smokeless live stations.`,
+          testimonialQuote:
+            newAreaForm.testimonialQuote.trim() ||
+            `Our guests in ${newAreaForm.name.trim()} could not stop talking about the smoky Jollof and fast uniformed table service.`,
+          testimonialAuthor: newAreaForm.testimonialAuthor.trim() || 'Chop Express Host',
+          testimonialEventType: `Celebration Reception, ${newAreaForm.name.trim()}`,
+        });
+      }
+      setNewAreaForm({
+        name: '',
+        slug: '',
+        cluster: 'Island Luxury & Corporate',
+        designSystem: 'swiss-editorial',
+        heroImageUrl: '',
+        heroHeadline: '',
+        localIntro: '',
+        landmarkVenuesText: '',
+        recommendedPackageName: '',
+        recommendedTier: 'Premium',
+        logisticsNote: '',
+        faqQuestion: '',
+        faqAnswer: '',
+        testimonialQuote: '',
+        testimonialAuthor: '',
+      });
+      showToast('success', `Added ${res.location?.name || 'new Lagos area'} live.`);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to create area.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteLocation = async (slug: string, name: string) => {
+    setBusy(true);
+    try {
+      await adminFetch('/api/admin/cms', {
+        method: 'DELETE',
+        body: JSON.stringify({ kind: 'location', id: slug }),
+      });
+      await broadcastCmsUpdate();
+      setConfirmDeleteLocSlug(null);
+      const nextHub = locations.find((l) => l.slug !== slug);
+      if (nextHub) {
+        setSelectedLocSlug(nextHub.slug);
+        setLocForm(buildLocFormFromObj(nextHub));
+      }
+      showToast('success', `Removed ${name} from active Lagos hubs.`);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Could not delete area.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeletePortfolioCase = async (id: string, title: string) => {
+    setBusy(true);
+    try {
+      await adminFetch('/api/admin/cms', {
+        method: 'DELETE',
+        body: JSON.stringify({ kind: 'portfolio', id }),
+      });
+      await broadcastCmsUpdate();
+      setConfirmDeleteCaseId(null);
+      showToast('success', `Deleted event "${title}".`);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Could not delete event.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openCaseEditorForArea = (study?: ManagedPortfolioRecord, targetLoc?: LagosLocation) => {
+    setActiveSection('portfolio');
+    if (typeof window !== 'undefined' && window.location.pathname !== '/admin/portfolio') {
+      window.history.replaceState(null, '', '/admin/portfolio');
+    }
+    if (study) {
+      setEditingCase(study.id);
+      setCaseForm({
+        title: study.title,
+        eventType: study.eventType,
+        locationName: study.locationName,
+        locationSlug: study.locationSlug,
+        guestsServed: study.guestsServed,
+        serviceWindow: study.serviceWindow,
+        menuHighlightsText: study.menuHighlights.join(', '),
+        outcomeQuote: study.outcomeQuote,
+        imageUrl: study.imageUrl || '',
+        imageKey: study.imageKey,
+        active: study.active,
+      });
+    } else if (targetLoc) {
+      setEditingCase(null);
+      setCaseForm({
+        title: '',
+        eventType: 'Wedding',
+        locationName: targetLoc.name,
+        locationSlug: targetLoc.slug,
+        guestsServed: 350,
+        serviceWindow: '45 mins full hall service',
+        menuHighlightsText: 'Smoky Party Jollof, Live Small Chops, Sizzling Asun',
+        outcomeQuote: '',
+        imageUrl: '',
+        imageKey: 'owambeHospitality',
+        active: true,
+      });
+    }
+    setCaseEditorOpen(true);
+    window.setTimeout(() => caseFormRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
   };
 
   const handleUpdateInquiryStatus = async (
@@ -1166,7 +1360,7 @@ export default function AdminDashboardClient({
               {(
                 [
                   { id: 'portfolio', label: 'Event Portfolio', icon: Briefcase },
-                  { id: 'locations', label: '26 Lagos Hubs', icon: MapPin },
+                  { id: 'locations', label: 'Lagos Hubs & Styles', icon: MapPin },
                   { id: 'settings', label: 'Site & Passcode', icon: Settings },
                   { id: 'overview', label: 'Overview Home', icon: LayoutDashboard },
                 ] as const
@@ -2386,20 +2580,26 @@ export default function AdminDashboardClient({
 
                   <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
                     <div>
-                      <label className="block text-xs font-semibold">Lagos Neighborhood</label>
-                      <input
-                        type="text"
-                        required
-                        value={caseForm.locationName}
-                        onChange={(e) =>
+                      <label className="block text-xs font-semibold">Lagos Neighborhood Hub</label>
+                      <select
+                        value={caseForm.locationSlug}
+                        onChange={(e) => {
+                          const slug = e.target.value;
+                          const matched = locations.find((l) => l.slug === slug);
                           setCaseForm((p) => ({
                             ...p,
-                            locationName: e.target.value,
-                            locationSlug: slugifyId(e.target.value, 'lagos'),
-                          }))
-                        }
+                            locationSlug: slug,
+                            locationName: matched?.name || p.locationName,
+                          }));
+                        }}
                         className="mt-1.5 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                      />
+                      >
+                        {locations.map((loc) => (
+                          <option key={loc.slug} value={loc.slug}>
+                            {loc.name} ({loc.cluster})
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold">Service Window</label>
@@ -2529,227 +2729,883 @@ export default function AdminDashboardClient({
               )}
 
               <div className="grid gap-4 sm:grid-cols-2">
-                {portfolioStudies.map((study) => (
-                  <div
-                    key={study.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-5"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-[#C24D00]">
-                        {study.eventType} · {study.locationName} ·{' '}
-                        <span className="font-mono-tabular">{study.guestsServed} guests</span>
-                      </p>
-                      <h3 className="mt-1 font-display text-lg font-semibold">{study.title}</h3>
-                      <p className="mt-1.5 text-xs text-[#57514B]">{study.outcomeQuote}</p>
+                {portfolioStudies.map((study) => {
+                  const previewImg = getAssetForSlot(study.imageKey, study.imageUrl);
+                  return (
+                    <div
+                      key={study.id}
+                      className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#191817]/10 bg-white"
+                    >
+                      <div>
+                        <div className="relative aspect-[16/9] w-full bg-[#191817]">
+                          <SmartImage
+                            src={previewImg.src}
+                            fallbackSrc={previewImg.fallbackSrc}
+                            alt={study.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="p-4 sm:p-5">
+                          <p className="text-xs font-semibold text-[#C24D00]">
+                            {study.eventType} · {study.locationName} ·{' '}
+                            <span className="font-mono-tabular">{study.guestsServed} guests</span>
+                          </p>
+                          <h3 className="mt-1 font-display text-lg font-semibold">{study.title}</h3>
+                          <p className="mt-1.5 text-xs text-[#57514B]">{study.outcomeQuote}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#191817]/10 px-4 py-3 text-xs sm:px-5">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => openCaseEditorForArea(study)}
+                            className="inline-flex items-center gap-1 font-semibold text-[#C24D00] hover:underline"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit Event
+                          </button>
+                          <span className="text-[#57514B]">
+                            {study.isCustomOverride ? 'CMS Live' : 'Static Baseline'}
+                          </span>
+                        </div>
+
+                        {confirmDeleteCaseId === study.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleDeletePortfolioCase(study.id, study.title)}
+                              className="rounded-md bg-[#C24D00] px-2.5 py-1 text-[11px] font-bold text-white"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteCaseId(null)}
+                              className="text-[11px] font-semibold text-[#57514B]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteCaseId(study.id)}
+                            aria-label={`Delete ${study.title}`}
+                            className="inline-flex items-center gap-1 text-[#C24D00] hover:underline"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 border-t border-[#191817]/10 pt-3 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCase(study.id);
-                          setCaseForm({
-                            title: study.title,
-                            eventType: study.eventType,
-                            locationName: study.locationName,
-                            locationSlug: study.locationSlug,
-                            guestsServed: study.guestsServed,
-                            serviceWindow: study.serviceWindow,
-                            menuHighlightsText: study.menuHighlights.join(', '),
-                            outcomeQuote: study.outcomeQuote,
-                            imageUrl: study.imageUrl || '',
-                            imageKey: study.imageKey,
-                            active: study.active,
-                          });
-                          setCaseEditorOpen(true);
-                          window.setTimeout(
-                            () => caseFormRef.current?.scrollIntoView({ behavior: 'smooth' }),
-                            60
-                          );
-                        }}
-                        className="font-semibold text-[#C24D00] hover:underline"
-                      >
-                        Edit Study
-                      </button>
-                      <span className="text-[#57514B]">
-                        {study.isCustomOverride ? 'CMS Live' : 'Static Baseline'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
 
-          {/* 5. LAGOS 26 HUBS */}
+          {/* 5. LAGOS HUBS, DESIGN CLASSIFICATION STYLES, IMAGES & EVENTS */}
           {activeSection === 'locations' && (
             <div className="space-y-5 sm:space-y-6">
-              <div>
-                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                  Lagos 26-Hub Landing Pages
-                </h1>
-                <p className="mt-1 text-xs text-[#57514B] sm:text-sm">
-                  Customize any neighborhood page headline, estate gate-pass notes, and FAQ live.
-                </p>
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                    Lagos Neighborhood Hubs ({locations.length})
+                  </h1>
+                  <p className="mt-1 text-xs text-[#57514B] sm:text-sm">
+                    Assign curated design classification styles, upload hub hero images, manage
+                    area events, or add and delete hubs live.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteLocSlug(null);
+                    setNewAreaOpen((prev) => !prev);
+                  }}
+                  className="inline-flex items-center gap-1.5 self-start whitespace-nowrap shrink-0 rounded-lg bg-[#F58220] px-4 py-2 text-xs font-bold text-[#191817] hover:bg-[#E07010]"
+                >
+                  {newAreaOpen ? (
+                    <>
+                      <ChevronUp className="h-4 w-4" />
+                      Back to Area Editor
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" />
+                      Add New Area
+                    </>
+                  )}
+                </button>
               </div>
 
               <div className="grid gap-5 lg:grid-cols-12">
+                {/* Area Selector Rail / List */}
                 <div className="rounded-2xl border border-[#191817]/10 bg-white p-4 lg:col-span-4">
                   <input
                     type="text"
                     value={locSearch}
                     onChange={(e) => setLocSearch(e.target.value)}
-                    placeholder="Filter 26 Lagos areas..."
+                    placeholder={`Filter ${locations.length} Lagos areas...`}
                     className="w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-xs"
                   />
-                  <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar lg:block lg:max-h-[460px] lg:space-y-1 lg:overflow-y-auto">
-                    {filteredLocations.map((loc) => (
-                      <button
-                        key={loc.slug}
-                        type="button"
-                        onClick={() => handleSelectLocation(loc.slug)}
-                        className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-semibold lg:w-full ${
-                          selectedLocSlug === loc.slug
-                            ? 'bg-[#191817] text-[#FAF7F2]'
-                            : 'bg-[#F2ECE4] text-[#57514B] hover:text-[#191817] lg:bg-transparent lg:hover:bg-[#F2ECE4]'
-                        }`}
-                      >
-                        <span>{loc.name}</span>
-                        {locationOverridesMap[loc.slug] && (
-                          <span className="text-[10px] text-[#F58220]">LIVE</span>
-                        )}
-                      </button>
-                    ))}
+                  <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar lg:block lg:max-h-[560px] lg:space-y-1 lg:overflow-y-auto">
+                    {filteredLocations.map((loc) => {
+                      const styleCfg = getHubDesignSystemConfig(
+                        resolveHubDesignSystem(loc),
+                        loc.cluster
+                      );
+                      return (
+                        <button
+                          key={loc.slug}
+                          type="button"
+                          onClick={() => handleSelectLocation(loc.slug)}
+                          className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-semibold lg:w-full ${
+                            !newAreaOpen && activeLocationObj.slug === loc.slug
+                              ? 'bg-[#191817] text-[#FAF7F2]'
+                              : 'bg-[#F2ECE4] text-[#57514B] hover:text-[#191817] lg:bg-transparent lg:hover:bg-[#F2ECE4]'
+                          }`}
+                        >
+                          <span className="truncate">{loc.name}</span>
+                          <span className="flex items-center gap-1.5 text-[10px]">
+                            <span className="opacity-75">{styleCfg.shortLabel}</span>
+                            {locationOverridesMap[loc.slug] && (
+                              <span className="font-bold text-[#F58220]">LIVE</span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <form
-                  onSubmit={handleSaveLocationOverride}
-                  className="grid gap-4 rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6 lg:col-span-8"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#191817]/10 pb-3">
-                    <div>
-                      <p className="font-mono-tabular text-xs text-[#C24D00]">
-                        /catering/{activeLocationObj.slug}
-                      </p>
-                      <h2 className="font-display text-lg font-semibold sm:text-xl">
-                        Edit {activeLocationObj.name} Page
-                      </h2>
-                    </div>
-                    <Link
-                      href={`/catering/${activeLocationObj.slug}`}
-                      target="_blank"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B4D3E] hover:underline"
+                {/* Right Column: Add New Area Form OR Edit Selected Hub + Events in Area */}
+                <div className="space-y-5 lg:col-span-8">
+                  {newAreaOpen ? (
+                    <form
+                      onSubmit={handleCreateLocation}
+                      className="grid gap-4 rounded-2xl border border-[#F58220]/45 bg-white p-4 sm:p-6"
                     >
-                      Open Page
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
+                      <div className="flex items-center justify-between border-b border-[#191817]/10 pb-3">
+                        <div>
+                          <p className="text-xs font-semibold text-[#C24D00]">
+                            New Lagos Catering Hub
+                          </p>
+                          <h2 className="font-display text-lg font-semibold sm:text-xl">
+                            Create New Area Page
+                          </h2>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setNewAreaOpen(false)}
+                          className="text-xs font-semibold text-[#57514B]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold">Hero Headline</label>
-                    <input
-                      type="text"
-                      required
-                      value={locForm.heroHeadline}
-                      onChange={(e) =>
-                        setLocForm((p) => ({ ...p, heroHeadline: e.target.value }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                    />
-                  </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-xs font-semibold">Area / Neighborhood Name</label>
+                          <input
+                            type="text"
+                            required
+                            value={newAreaForm.name}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setNewAreaForm((p) => ({
+                                ...p,
+                                name: val,
+                                slug: slugifyId(val, 'lagos-hub'),
+                              }));
+                            }}
+                            placeholder="e.g. Ikate Lekki, Ogudu GRA, Abule Egba"
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">URL Slug Preview</label>
+                          <input
+                            type="text"
+                            required
+                            value={newAreaForm.slug}
+                            onChange={(e) =>
+                              setNewAreaForm((p) => ({
+                                ...p,
+                                slug: slugifyId(e.target.value, 'lagos-hub'),
+                              }))
+                            }
+                            placeholder="ikate-lekki"
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 font-mono-tabular text-sm"
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold">Local Intro Copy</label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={locForm.localIntro}
-                      onChange={(e) => setLocForm((p) => ({ ...p, localIntro: e.target.value }))}
-                      className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                    />
-                  </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-xs font-semibold">Lagos Corridor Cluster</label>
+                          <select
+                            value={newAreaForm.cluster}
+                            onChange={(e) => {
+                              const cluster = e.target.value as LocationCluster;
+                              setNewAreaForm((p) => ({
+                                ...p,
+                                cluster,
+                                designSystem: getDefaultDesignSystemForCluster(cluster),
+                              }));
+                            }}
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          >
+                            {LOCATION_CLUSTERS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">
+                            Curated Design System Classification
+                          </label>
+                          <select
+                            value={newAreaForm.designSystem}
+                            onChange={(e) =>
+                              setNewAreaForm((p) => ({
+                                ...p,
+                                designSystem: e.target.value as HubDesignSystemKey,
+                              }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          >
+                            {HUB_DESIGN_SYSTEM_KEYS.map((k) => (
+                              <option key={k} value={k}>
+                                {HUB_DESIGN_SYSTEMS[k].name} ({HUB_DESIGN_SYSTEMS[k].classificationBasis})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-semibold">
-                        Recommended Package Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={locForm.recommendedPackageName}
-                        onChange={(e) =>
-                          setLocForm((p) => ({ ...p, recommendedPackageName: e.target.value }))
-                        }
-                        className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold">Recommended Tier</label>
-                      <select
-                        value={locForm.recommendedTier}
-                        onChange={(e) =>
-                          setLocForm((p) => ({
-                            ...p,
-                            recommendedTier: e.target.value as PackageTier,
-                          }))
-                        }
-                        className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                      {/* Upload Area Hero Image */}
+                      <div className="rounded-xl border border-dashed border-[#F58220]/50 bg-[#FAF7F2] p-3.5">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#191817] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] hover:bg-[#F58220] hover:text-[#191817]">
+                            {uploadingTarget === 'new-area-hero' ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="h-3.5 w-3.5 text-[#F58220]" />
+                            )}
+                            Upload Area Hero Photo
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/gif"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                void handleFileUpload(file, 'new-area-hero', (url) => {
+                                  setNewAreaForm((p) => ({ ...p, heroImageUrl: url }));
+                                });
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          <span className="text-[11px] text-[#57514B]">
+                            {newAreaForm.heroImageUrl
+                              ? shortUrlPreview(newAreaForm.heroImageUrl)
+                              : 'Optional — uses cluster culinary default if left blank'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold">Hero Headline</label>
+                        <input
+                          type="text"
+                          value={newAreaForm.heroHeadline}
+                          onChange={(e) =>
+                            setNewAreaForm((p) => ({ ...p, heroHeadline: e.target.value }))
+                          }
+                          placeholder={`Elevated Item 7 & Live Party Catering in ${newAreaForm.name || 'Lagos'}.`}
+                          className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                        />
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-xs font-semibold">
+                            Landmark Venues &amp; Corridors (comma separated)
+                          </label>
+                          <input
+                            type="text"
+                            value={newAreaForm.landmarkVenuesText}
+                            onChange={(e) =>
+                              setNewAreaForm((p) => ({ ...p, landmarkVenuesText: e.target.value }))
+                            }
+                            placeholder="e.g. Kusenla Road, Spar Axis, Ikate Roundabout"
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">Recommended Tier</label>
+                          <select
+                            value={newAreaForm.recommendedTier}
+                            onChange={(e) =>
+                              setNewAreaForm((p) => ({
+                                ...p,
+                                recommendedTier: e.target.value as PackageTier,
+                              }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          >
+                            <option value="Classic">Classic</option>
+                            <option value="Premium">Premium</option>
+                            <option value="VVIP">VVIP</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold">Local Intro Copy</label>
+                        <textarea
+                          rows={2}
+                          value={newAreaForm.localIntro}
+                          onChange={(e) =>
+                            setNewAreaForm((p) => ({ ...p, localIntro: e.target.value }))
+                          }
+                          placeholder="Describe catering presence, halls, and estate expectations in this area..."
+                          className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="inline-flex items-center gap-2 self-start rounded-lg bg-[#F58220] px-5 py-2.5 text-xs font-bold text-[#191817] hover:bg-[#E07010]"
                       >
-                        <option value="Classic">Classic</option>
-                        <option value="Premium">Premium</option>
-                        <option value="VVIP">VVIP</option>
-                      </select>
-                    </div>
-                  </div>
+                        <Plus className="h-4 w-4" />
+                        Create &amp; Publish Area Live
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <form
+                        onSubmit={handleSaveLocationOverride}
+                        className="grid gap-4 rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#191817]/10 pb-3">
+                          <div>
+                            <p className="font-mono-tabular text-xs text-[#C24D00]">
+                              /catering/{activeLocationObj.slug}
+                            </p>
+                            <h2 className="font-display text-lg font-semibold sm:text-xl">
+                              Edit {activeLocationObj.name} Hub
+                            </h2>
+                          </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold">
-                      Logistics &amp; Gate-Pass Note
-                    </label>
-                    <textarea
-                      rows={2}
-                      required
-                      value={locForm.logisticsNote}
-                      onChange={(e) =>
-                        setLocForm((p) => ({ ...p, logisticsNote: e.target.value }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                    />
-                  </div>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <Link
+                              href={`/catering/${activeLocationObj.slug}`}
+                              target="_blank"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#191817]/15 px-3 py-1.5 text-xs font-semibold text-[#1B4D3E] hover:border-[#1B4D3E]"
+                            >
+                              Open Page
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Link>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-semibold">Local FAQ Question</label>
-                      <input
-                        type="text"
-                        value={locForm.faqQuestion}
-                        onChange={(e) =>
-                          setLocForm((p) => ({ ...p, faqQuestion: e.target.value }))
-                        }
-                        className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold">Local FAQ Answer</label>
-                      <input
-                        type="text"
-                        value={locForm.faqAnswer}
-                        onChange={(e) => setLocForm((p) => ({ ...p, faqAnswer: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
+                            {confirmDeleteLocSlug === activeLocationObj.slug ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void handleDeleteLocation(
+                                      activeLocationObj.slug,
+                                      activeLocationObj.name
+                                    )
+                                  }
+                                  className="rounded-lg bg-[#C24D00] px-3 py-1.5 text-xs font-bold text-white"
+                                >
+                                  Confirm Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteLocSlug(null)}
+                                  className="text-xs font-semibold text-[#57514B]"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteLocSlug(activeLocationObj.slug)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#C24D00]/25 px-3 py-1.5 text-xs font-semibold text-[#C24D00] hover:bg-[#F58220]/10"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Delete Area
+                              </button>
+                            )}
+                          </div>
+                        </div>
 
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="inline-flex items-center gap-2 self-start rounded-lg bg-[#F58220] px-5 py-2.5 text-xs font-bold text-[#191817] hover:bg-[#E07010]"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    Publish {activeLocationObj.name} Updates
-                  </button>
-                </form>
+                        {/* Curated Design System Classification Selector */}
+                        <div className="rounded-xl border border-[#191817]/10 bg-[#FAF7F2] p-3.5 sm:p-4">
+                          <label className="block text-xs font-semibold text-[#191817]">
+                            Hub Design Classification System
+                          </label>
+                          <p className="mt-0.5 text-[11px] text-[#57514B]">
+                            Integrates architectural typography, grid surfaces, and color grammar across this area’s landing page and directory card.
+                          </p>
+                          <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                            {HUB_DESIGN_SYSTEM_KEYS.map((key) => {
+                              const cfg = HUB_DESIGN_SYSTEMS[key];
+                              const selected = locForm.designSystem === key;
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() => setLocForm((p) => ({ ...p, designSystem: key }))}
+                                  className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-left transition-colors ${
+                                    selected
+                                      ? 'border-[#F58220] bg-white ring-1 ring-[#F58220]'
+                                      : 'border-[#191817]/12 bg-white/60 hover:bg-white'
+                                  }`}
+                                >
+                                  <span
+                                    className="mt-0.5 flex h-5 w-5 shrink-0 overflow-hidden rounded border border-black/15"
+                                    style={{ backgroundColor: cfg.swatchHex }}
+                                  >
+                                    <span
+                                      className="h-full w-1/2"
+                                      style={{ backgroundColor: cfg.swatchSecondaryHex }}
+                                    />
+                                  </span>
+                                  <span className="min-w-0">
+                                    <span className="block text-xs font-semibold text-[#191817]">
+                                      {cfg.name}
+                                    </span>
+                                    <span className="block truncate text-[10px] text-[#57514B]">
+                                      {cfg.classificationBasis}
+                                    </span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Custom Area Hero Image Upload */}
+                        <div className="rounded-xl border border-dashed border-[#F58220]/50 bg-[#FAF7F2] p-3.5">
+                          <label className="block text-xs font-semibold text-[#191817]">
+                            Area Showcase / Hero Image
+                          </label>
+                          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-[#191817]/15 bg-[#191817]">
+                              {(() => {
+                                const slotFallback =
+                                  locForm.cluster === 'Island Luxury & Corporate'
+                                    ? 'owambeHospitality'
+                                    : locForm.cluster === 'Mainland Prime & Owambe'
+                                      ? 'heroJollof'
+                                      : locForm.cluster === 'West & Commercial Mainland'
+                                        ? 'traditionalSwallow'
+                                        : 'asunGrill';
+                                const resolvedHero = getAssetForSlot(
+                                  slotFallback,
+                                  locForm.heroImageUrl
+                                );
+                                return (
+                                  <SmartImage
+                                    src={resolvedHero.src}
+                                    fallbackSrc={resolvedHero.fallbackSrc}
+                                    alt={`${locForm.name} preview`}
+                                    fill
+                                    sizes="128px"
+                                    className="object-cover"
+                                  />
+                                );
+                              })()}
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#191817] px-3 py-1.5 text-xs font-semibold text-[#FAF7F2] hover:bg-[#F58220] hover:text-[#191817]">
+                                  {uploadingTarget === 'loc-hero' ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Upload className="h-3.5 w-3.5 text-[#F58220]" />
+                                  )}
+                                  Upload Area Photo
+                                  <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/gif"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+                                      void handleFileUpload(file, 'loc-hero', (url) => {
+                                        setLocForm((p) => ({ ...p, heroImageUrl: url }));
+                                      });
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+
+                                {managedAssets.length > 0 && (
+                                  <select
+                                    aria-label="Pick hub hero photo from Media Library"
+                                    value=""
+                                    onChange={(e) => {
+                                      if (e.target.value) {
+                                        setLocForm((p) => ({ ...p, heroImageUrl: e.target.value }));
+                                      }
+                                    }}
+                                    className="rounded-lg border border-[#191817]/15 bg-white px-2.5 py-1.5 text-xs"
+                                  >
+                                    <option value="">Or pick from Library...</option>
+                                    {managedAssets.map((a) => (
+                                      <option key={a.id} value={a.imageUrl}>
+                                        {a.title}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+
+                                {locForm.heroImageUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setLocForm((p) => ({ ...p, heroImageUrl: '' }))}
+                                    className="text-xs font-semibold text-[#C24D00] hover:underline"
+                                  >
+                                    Reset to Default
+                                  </button>
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                value={locForm.heroImageUrl}
+                                onChange={(e) =>
+                                  setLocForm((p) => ({ ...p, heroImageUrl: e.target.value }))
+                                }
+                                placeholder="Uploaded image data or paste https://... URL"
+                                className="w-full rounded-lg border border-[#191817]/15 bg-white px-3 py-1.5 text-xs"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-semibold">Area Display Name</label>
+                            <input
+                              type="text"
+                              required
+                              value={locForm.name}
+                              onChange={(e) => setLocForm((p) => ({ ...p, name: e.target.value }))}
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Region Cluster</label>
+                            <select
+                              value={locForm.cluster}
+                              onChange={(e) =>
+                                setLocForm((p) => ({
+                                  ...p,
+                                  cluster: e.target.value as LocationCluster,
+                                }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            >
+                              {LOCATION_CLUSTERS.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold">Hero Headline</label>
+                          <input
+                            type="text"
+                            required
+                            value={locForm.heroHeadline}
+                            onChange={(e) =>
+                              setLocForm((p) => ({ ...p, heroHeadline: e.target.value }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold">Local Intro Copy</label>
+                          <textarea
+                            rows={3}
+                            required
+                            value={locForm.localIntro}
+                            onChange={(e) =>
+                              setLocForm((p) => ({ ...p, localIntro: e.target.value }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold">
+                            Landmark Venues &amp; Axes Served (comma separated)
+                          </label>
+                          <input
+                            type="text"
+                            value={locForm.landmarkVenuesText}
+                            onChange={(e) =>
+                              setLocForm((p) => ({ ...p, landmarkVenuesText: e.target.value }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          />
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-semibold">
+                              Recommended Package Name
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={locForm.recommendedPackageName}
+                              onChange={(e) =>
+                                setLocForm((p) => ({
+                                  ...p,
+                                  recommendedPackageName: e.target.value,
+                                }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Recommended Tier</label>
+                            <select
+                              value={locForm.recommendedTier}
+                              onChange={(e) =>
+                                setLocForm((p) => ({
+                                  ...p,
+                                  recommendedTier: e.target.value as PackageTier,
+                                }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            >
+                              <option value="Classic">Classic</option>
+                              <option value="Premium">Premium</option>
+                              <option value="VVIP">VVIP</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold">
+                            Logistics &amp; Gate-Pass Note
+                          </label>
+                          <textarea
+                            rows={2}
+                            required
+                            value={locForm.logisticsNote}
+                            onChange={(e) =>
+                              setLocForm((p) => ({ ...p, logisticsNote: e.target.value }))
+                            }
+                            className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                          />
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-semibold">Local FAQ Question</label>
+                            <input
+                              type="text"
+                              value={locForm.faqQuestion}
+                              onChange={(e) =>
+                                setLocForm((p) => ({ ...p, faqQuestion: e.target.value }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Local FAQ Answer</label>
+                            <input
+                              type="text"
+                              value={locForm.faqAnswer}
+                              onChange={(e) =>
+                                setLocForm((p) => ({ ...p, faqAnswer: e.target.value }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-semibold">
+                              Verified Client Testimonial Quote
+                            </label>
+                            <input
+                              type="text"
+                              value={locForm.testimonialQuote}
+                              onChange={(e) =>
+                                setLocForm((p) => ({ ...p, testimonialQuote: e.target.value }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Testimonial Author</label>
+                            <input
+                              type="text"
+                              value={locForm.testimonialAuthor}
+                              onChange={(e) =>
+                                setLocForm((p) => ({ ...p, testimonialAuthor: e.target.value }))
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#191817]/15 bg-[#FAF7F2] px-3 py-2 text-sm"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          className="inline-flex items-center gap-2 self-start rounded-lg bg-[#F58220] px-5 py-2.5 text-xs font-bold text-[#191817] hover:bg-[#E07010]"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          Publish {locForm.name} Updates
+                        </button>
+                      </form>
+
+                      {/* Events Done in This Area — Direct Edit / Add / Delete */}
+                      <div className="rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <h3 className="font-display text-lg font-semibold text-[#191817]">
+                              Events Served in {activeLocationObj.name}
+                            </h3>
+                            <p className="text-xs text-[#57514B]">
+                              Edit, upload new photos, or delete completed events showcased on this
+                              hub page.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openCaseEditorForArea(undefined, activeLocationObj)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#191817] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] hover:bg-[#F58220] hover:text-[#191817]"
+                          >
+                            <Plus className="h-3.5 w-3.5 text-[#F58220]" />
+                            Add Event in {activeLocationObj.name}
+                          </button>
+                        </div>
+
+                        {(() => {
+                          const areaCases = portfolioStudies.filter(
+                            (p) =>
+                              p.locationSlug === activeLocationObj.slug ||
+                              p.locationName.toLowerCase() === activeLocationObj.name.toLowerCase()
+                          );
+                          if (areaCases.length === 0) {
+                            return (
+                              <p className="mt-4 rounded-xl border border-dashed border-[#191817]/15 bg-[#FAF7F2] p-4 text-xs text-[#57514B]">
+                                No events linked specifically to {activeLocationObj.name} yet. Click{' '}
+                                <span className="font-semibold text-[#191817]">
+                                  Add Event in {activeLocationObj.name}
+                                </span>{' '}
+                                above to showcase completed events on this area page.
+                              </p>
+                            );
+                          }
+                          return (
+                            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                              {areaCases.map((study) => {
+                                const thumb = getAssetForSlot(study.imageKey, study.imageUrl);
+                                return (
+                                  <div
+                                    key={study.id}
+                                    className="flex flex-col justify-between rounded-xl border border-[#191817]/12 bg-[#FAF7F2] p-3.5"
+                                  >
+                                    <div className="flex items-start gap-3">
+                                      <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-[#191817]">
+                                        <SmartImage
+                                          src={thumb.src}
+                                          fallbackSrc={thumb.fallbackSrc}
+                                          alt={study.title}
+                                          fill
+                                          sizes="80px"
+                                          className="object-cover"
+                                        />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="text-[11px] font-semibold text-[#C24D00]">
+                                          {study.eventType} · {study.guestsServed} guests
+                                        </p>
+                                        <p className="truncate font-display text-sm font-semibold text-[#191817]">
+                                          {study.title}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <div className="mt-3 flex items-center justify-between border-t border-[#191817]/10 pt-2.5 text-xs">
+                                      <button
+                                        type="button"
+                                        onClick={() => openCaseEditorForArea(study)}
+                                        className="inline-flex items-center gap-1 font-semibold text-[#191817] hover:text-[#C24D00]"
+                                      >
+                                        <Pencil className="h-3 w-3" />
+                                        Edit / Photo
+                                      </button>
+
+                                      {confirmDeleteCaseId === study.id ? (
+                                        <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            disabled={busy}
+                                            onClick={() =>
+                                              void handleDeletePortfolioCase(study.id, study.title)
+                                            }
+                                            className="rounded bg-[#C24D00] px-2 py-0.5 text-[10px] font-bold text-white"
+                                          >
+                                            Confirm
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteCaseId(null)}
+                                            className="text-[10px] font-semibold text-[#57514B]"
+                                          >
+                                            Cancel
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDeleteCaseId(study.id)}
+                                          className="inline-flex items-center gap-1 text-[#C24D00] hover:underline"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                          Delete
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           )}

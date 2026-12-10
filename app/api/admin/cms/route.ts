@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractBearerFromRequest, verifyAdminBearerToken } from '@/src/lib/adminAuth';
 import type { PackageTier } from '@/src/config/site';
-import { LAGOS_LOCATIONS } from '@/src/data/lagosLocations';
-import { MENU_CATEGORIES, type MenuCategoryId, type PortfolioCaseStudy } from '@/src/data/menusAndEvents';
+import {
+  LAGOS_LOCATIONS,
+  LOCATION_CLUSTERS,
+  type LocationCluster,
+} from '@/src/data/lagosLocations';
+import {
+  MENU_CATEGORIES,
+  PORTFOLIO_CASE_STUDIES,
+  type MenuCategoryId,
+  type PortfolioCaseStudy,
+} from '@/src/data/menusAndEvents';
 import type { CulinaryImageKey } from '@/src/lib/culinaryAssets';
+import {
+  HUB_DESIGN_SYSTEM_KEYS,
+  getDefaultDesignSystemForCluster,
+  type HubDesignSystemKey,
+} from '@/src/lib/hubDesignSystems';
 import {
   clampStr,
   readServerStore,
@@ -11,6 +25,7 @@ import {
   writeServerStore,
   type ManagedAssetSlotKey,
   type StoredAsset,
+  type StoredCustomLocation,
   type StoredLocationOverride,
   type StoredMenuDish,
   type StoredPortfolioStudy,
@@ -19,6 +34,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 const VALID_TIERS = new Set<PackageTier>(['Classic', 'Premium', 'VVIP']);
+const VALID_CLUSTERS = new Set<LocationCluster>(LOCATION_CLUSTERS);
+const VALID_DESIGN_SYSTEMS = new Set<HubDesignSystemKey>(HUB_DESIGN_SYSTEM_KEYS);
 const VALID_CATEGORIES = new Set<MenuCategoryId>(MENU_CATEGORIES.map((c) => c.id));
 const VALID_SLOTS = new Set<ManagedAssetSlotKey>([
   'heroJollof',
@@ -45,7 +62,9 @@ const VALID_EVENT_TYPES = new Set<PortfolioCaseStudy['eventType']>([
   'Owambe',
   'Private Dinner',
 ]);
-const VALID_LOC_SLUGS = new Set(LAGOS_LOCATIONS.map((l) => l.slug));
+const STATIC_LOC_SLUGS = new Set(LAGOS_LOCATIONS.map((l) => l.slug));
+const STATIC_PORTFOLIO_IDS = new Set(PORTFOLIO_CASE_STUDIES.map((p) => p.id));
+const RESERVED_LOC_SLUGS = new Set(['admin', 'catering', 'partners', 'api']);
 
 function slugifyId(input: string, fallbackPrefix: string): string {
   const clean = input
@@ -391,38 +410,229 @@ export async function POST(req: NextRequest) {
       updatedAt: now,
     };
 
+    const nextDeletedPortfolio = store.deletedPortfolioIds.filter((pid) => pid !== id);
     const nextPortfolio = [record, ...store.portfolio.filter((p) => p.id !== id)];
-    writeServerStore({ ...store, portfolio: nextPortfolio }, true);
+    writeServerStore(
+      { ...store, portfolio: nextPortfolio, deletedPortfolioIds: nextDeletedPortfolio },
+      true
+    );
     return NextResponse.json({ ok: true, study: record });
   }
 
   if (kind === 'locationOverride') {
     const slug = clampStr(body.slug, 80).toLowerCase();
-    if (!VALID_LOC_SLUGS.has(slug)) {
-      return NextResponse.json({ error: 'Invalid Lagos neighborhood slug.' }, { status: 400 });
+    const isActiveStatic =
+      STATIC_LOC_SLUGS.has(slug) && !store.deletedLocationSlugs.includes(slug);
+    const customIndex = store.customLocations.findIndex((c) => c.slug === slug);
+    const isCustom = customIndex >= 0 && !store.deletedLocationSlugs.includes(slug);
+    if (!isActiveStatic && !isCustom) {
+      return NextResponse.json({ error: 'Active Lagos neighborhood hub not found.' }, { status: 404 });
     }
+
     const d = (body.data || {}) as Record<string, unknown>;
     const recommendedTier = VALID_TIERS.has(d.recommendedTier as PackageTier)
       ? (d.recommendedTier as PackageTier)
       : 'Premium';
+    const cluster = VALID_CLUSTERS.has(d.cluster as LocationCluster)
+      ? (d.cluster as LocationCluster)
+      : undefined;
+    const designSystem = VALID_DESIGN_SYSTEMS.has(d.designSystem as HubDesignSystemKey)
+      ? (d.designSystem as HubDesignSystemKey)
+      : undefined;
+
+    const rawHeroUrl = typeof d.heroImageUrl === 'string' ? d.heroImageUrl.trim() : '';
+    const safeHeroUrl = rawHeroUrl ? sanitizeSafeImageUrl(rawHeroUrl) : '';
+    if (rawHeroUrl && !safeHeroUrl) {
+      return NextResponse.json(
+        { error: 'Hub hero image must be an uploaded photo or valid https:// / relative URL.' },
+        { status: 400 }
+      );
+    }
+
+    const landmarkVenues = Array.isArray(d.landmarkVenues)
+      ? d.landmarkVenues.map((v) => clampStr(v, 80)).filter(Boolean).slice(0, 8)
+      : typeof d.landmarkVenuesText === 'string'
+        ? d.landmarkVenuesText
+            .split(',')
+            .map((v) => clampStr(v, 80))
+            .filter(Boolean)
+            .slice(0, 8)
+        : undefined;
 
     const override: StoredLocationOverride = {
       slug,
       name: clampStr(d.name, 80),
+      cluster,
+      designSystem,
+      heroImageUrl: safeHeroUrl,
       heroHeadline: clampStr(d.heroHeadline, 180),
       localIntro: clampStr(d.localIntro, 700),
+      landmarkVenues,
       recommendedPackageName: clampStr(d.recommendedPackageName, 120),
       recommendedTier,
       logisticsNote: clampStr(d.logisticsNote, 500),
       faqQuestion: clampStr(d.faqQuestion, 240),
       faqAnswer: clampStr(d.faqAnswer, 500),
+      testimonialQuote: clampStr(d.testimonialQuote, 320),
+      testimonialAuthor: clampStr(d.testimonialAuthor, 80),
+      testimonialEventType: clampStr(d.testimonialEventType, 100),
       active: true,
       updatedAt: now,
     };
 
     const nextOverrides = { ...store.locationOverrides, [slug]: override };
-    writeServerStore({ ...store, locationOverrides: nextOverrides }, true);
+    const nextCustomLocations = [...store.customLocations];
+    if (isCustom) {
+      const prev = nextCustomLocations[customIndex];
+      nextCustomLocations[customIndex] = {
+        ...prev,
+        name: override.name || prev.name,
+        cluster: cluster || prev.cluster,
+        designSystem: designSystem || prev.designSystem,
+        heroImageUrl: safeHeroUrl,
+        heroHeadline: override.heroHeadline || prev.heroHeadline,
+        localIntro: override.localIntro || prev.localIntro,
+        landmarkVenues: landmarkVenues && landmarkVenues.length > 0 ? landmarkVenues : prev.landmarkVenues,
+        recommendedPackageName: override.recommendedPackageName || prev.recommendedPackageName,
+        recommendedTier,
+        logisticsNote: override.logisticsNote || prev.logisticsNote,
+        faqQuestion: override.faqQuestion || prev.faqQuestion,
+        faqAnswer: override.faqAnswer || prev.faqAnswer,
+        testimonialQuote: override.testimonialQuote || prev.testimonialQuote,
+        testimonialAuthor: override.testimonialAuthor || prev.testimonialAuthor,
+        testimonialEventType: override.testimonialEventType || prev.testimonialEventType,
+        updatedAt: now,
+      };
+    }
+
+    writeServerStore(
+      {
+        ...store,
+        locationOverrides: nextOverrides,
+        customLocations: nextCustomLocations,
+      },
+      true
+    );
     return NextResponse.json({ ok: true, override });
+  }
+
+  if (kind === 'locationCreate') {
+    const d = (body.data || {}) as Record<string, unknown>;
+    const name = clampStr(d.name, 80);
+    if (!name) {
+      return NextResponse.json({ error: 'Neighborhood name is required.' }, { status: 400 });
+    }
+
+    const rawSlugInput = clampStr(d.slug, 80) || name;
+    const slug = slugifyId(rawSlugInput, 'lagos-hub');
+    if (RESERVED_LOC_SLUGS.has(slug)) {
+      return NextResponse.json({ error: 'That URL slug is reserved.' }, { status: 400 });
+    }
+
+    const existingStaticActive =
+      STATIC_LOC_SLUGS.has(slug) && !store.deletedLocationSlugs.includes(slug);
+    const existingCustomActive =
+      store.customLocations.some((c) => c.slug === slug) &&
+      !store.deletedLocationSlugs.includes(slug);
+    if (existingStaticActive || existingCustomActive) {
+      return NextResponse.json(
+        { error: `A Lagos hub with slug "${slug}" already exists.` },
+        { status: 409 }
+      );
+    }
+
+    const cluster = VALID_CLUSTERS.has(d.cluster as LocationCluster)
+      ? (d.cluster as LocationCluster)
+      : 'Island Luxury & Corporate';
+    const designSystem = VALID_DESIGN_SYSTEMS.has(d.designSystem as HubDesignSystemKey)
+      ? (d.designSystem as HubDesignSystemKey)
+      : getDefaultDesignSystemForCluster(cluster);
+    const recommendedTier = VALID_TIERS.has(d.recommendedTier as PackageTier)
+      ? (d.recommendedTier as PackageTier)
+      : 'Premium';
+
+    const rawHeroUrl = typeof d.heroImageUrl === 'string' ? d.heroImageUrl.trim() : '';
+    const safeHeroUrl = rawHeroUrl ? sanitizeSafeImageUrl(rawHeroUrl) : '';
+    if (rawHeroUrl && !safeHeroUrl) {
+      return NextResponse.json(
+        { error: 'Hub hero image must be an uploaded photo or valid https:// / relative URL.' },
+        { status: 400 }
+      );
+    }
+
+    const landmarkVenues = Array.isArray(d.landmarkVenues)
+      ? d.landmarkVenues.map((v) => clampStr(v, 80)).filter(Boolean).slice(0, 8)
+      : typeof d.landmarkVenuesText === 'string'
+        ? d.landmarkVenuesText
+            .split(',')
+            .map((v) => clampStr(v, 80))
+            .filter(Boolean)
+            .slice(0, 8)
+        : [`${name} Event Axis`];
+
+    const newLocation: StoredCustomLocation = {
+      slug,
+      name,
+      cluster,
+      designSystem,
+      heroImageUrl: safeHeroUrl,
+      heroHeadline:
+        clampStr(d.heroHeadline, 180) ||
+        `Elevated Item 7 & Live Party Catering in ${name}.`,
+      seoTitle:
+        clampStr(d.seoTitle, 140) || `Event Catering in ${name} | Chop Express`,
+      seoDescription:
+        clampStr(d.seoDescription, 280) ||
+        `Full-service Item 7 party catering, smoky Party Jollof, live small chops bars, and hot thermal dispatch in ${name}, Lagos.`,
+      localIntro:
+        clampStr(d.localIntro, 700) ||
+        `Chop Express brings piping-hot smoky Party Jollof, sizzling Asun stations, and uniformed stewards straight to estates and event halls in ${name}.`,
+      landmarkVenues: landmarkVenues.length > 0 ? landmarkVenues : [`${name} Event Axis`],
+      recommendedPackageName:
+        clampStr(d.recommendedPackageName, 120) || `${name} Signature Item 7 Experience`,
+      recommendedTier,
+      recommendedHighlight:
+        clampStr(d.recommendedHighlight, 240) ||
+        'Smoky Party Jollof, live small chops & grill station, and full uniformed floor stewards.',
+      logisticsNote:
+        clampStr(d.logisticsNote, 500) ||
+        `Early-morning thermal-locked dispatch across ${name} ensures piping hot arrival 90 minutes ahead of guest seating.`,
+      faqQuestion:
+        clampStr(d.faqQuestion, 240) ||
+        `Do you manage estate gate passes and live setups in ${name}?`,
+      faqAnswer:
+        clampStr(d.faqAnswer, 500) ||
+        `Yes. Our dispatch coordinators handle gate clearance in ${name} 24 hours ahead and bring smokeless live stations.`,
+      testimonialQuote:
+        clampStr(d.testimonialQuote, 320) ||
+        `Our guests in ${name} could not stop talking about the smoky Jollof and fast uniformed table service.`,
+      testimonialAuthor: clampStr(d.testimonialAuthor, 80) || 'Chop Express Host',
+      testimonialEventType:
+        clampStr(d.testimonialEventType, 100) || `Celebration Reception, ${name}`,
+      lat: Number.isFinite(Number(d.lat)) ? Number(d.lat) : 6.5244,
+      lng: Number.isFinite(Number(d.lng)) ? Number(d.lng) : 3.3792,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const nextDeletedSlugs = store.deletedLocationSlugs.filter((s) => s !== slug);
+    const nextOverrides = { ...store.locationOverrides };
+    delete nextOverrides[slug];
+    const nextCustomLocations = [
+      ...store.customLocations.filter((c) => c.slug !== slug),
+      newLocation,
+    ];
+
+    writeServerStore(
+      {
+        ...store,
+        customLocations: nextCustomLocations,
+        deletedLocationSlugs: nextDeletedSlugs,
+        locationOverrides: nextOverrides,
+      },
+      true
+    );
+    return NextResponse.json({ ok: true, location: newLocation });
   }
 
   return NextResponse.json({ error: 'Unsupported CMS action.' }, { status: 400 });
@@ -468,7 +678,47 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (kind === 'portfolio') {
-    writeServerStore({ ...store, portfolio: store.portfolio.filter((p) => p.id !== id) }, true);
+    const nextPortfolio = store.portfolio.filter((p) => p.id !== id);
+    const nextDeletedPortfolio = STATIC_PORTFOLIO_IDS.has(id)
+      ? Array.from(new Set([...store.deletedPortfolioIds, id]))
+      : store.deletedPortfolioIds;
+    writeServerStore(
+      { ...store, portfolio: nextPortfolio, deletedPortfolioIds: nextDeletedPortfolio },
+      true
+    );
+    return NextResponse.json({ ok: true });
+  }
+  if (kind === 'location') {
+    const slug = id.toLowerCase();
+    const activeStaticCount = LAGOS_LOCATIONS.filter(
+      (l) => !store.deletedLocationSlugs.includes(l.slug) && l.slug !== slug
+    ).length;
+    const activeCustomCount = store.customLocations.filter(
+      (c) => !store.deletedLocationSlugs.includes(c.slug) && c.slug !== slug
+    ).length;
+    if (activeStaticCount + activeCustomCount < 1) {
+      return NextResponse.json(
+        { error: 'At least one active Lagos neighborhood hub must remain on the storefront.' },
+        { status: 400 }
+      );
+    }
+
+    const nextOverrides = { ...store.locationOverrides };
+    delete nextOverrides[slug];
+    const nextCustomLocations = store.customLocations.filter((c) => c.slug !== slug);
+    const nextDeletedSlugs = STATIC_LOC_SLUGS.has(slug)
+      ? Array.from(new Set([...store.deletedLocationSlugs, slug]))
+      : store.deletedLocationSlugs;
+
+    writeServerStore(
+      {
+        ...store,
+        locationOverrides: nextOverrides,
+        customLocations: nextCustomLocations,
+        deletedLocationSlugs: nextDeletedSlugs,
+      },
+      true
+    );
     return NextResponse.json({ ok: true });
   }
   if (kind === 'locationOverride') {

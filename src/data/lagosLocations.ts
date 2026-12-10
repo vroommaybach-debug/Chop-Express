@@ -1,3 +1,5 @@
+import type { HubDesignSystemKey } from '@/src/lib/hubDesignSystems';
+
 export type LocationCluster =
   | 'Island Luxury & Corporate'
   | 'Mainland Prime & Owambe'
@@ -8,6 +10,8 @@ export interface LagosLocation {
   slug: string;
   name: string;
   cluster: LocationCluster;
+  designSystem?: HubDesignSystemKey;
+  heroImageUrl?: string;
   heroHeadline: string;
   seoTitle: string;
   seoDescription: string;
@@ -875,4 +879,22 @@ export function getLocationBySlug(slug: string): LagosLocation | undefined {
 
 export function getLocationsByCluster(cluster: LocationCluster): LagosLocation[] {
   return LAGOS_LOCATIONS.filter((loc) => loc.cluster === cluster);
+}
+
+export function resolveHubDesignSystem(
+  loc: Pick<LagosLocation, 'designSystem' | 'cluster'>
+): HubDesignSystemKey {
+  if (loc.designSystem) return loc.designSystem;
+  switch (loc.cluster) {
+    case 'Island Luxury & Corporate':
+      return 'swiss-editorial';
+    case 'Mainland Prime & Owambe':
+      return 'owambe-broadsheet';
+    case 'West & Commercial Mainland':
+      return 'commercial-grid';
+    case 'North & Emerging Growth':
+      return 'estate-courtyard';
+    default:
+      return 'swiss-editorial';
+  }
 }

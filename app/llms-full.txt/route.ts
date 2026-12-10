@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
 import { SITE_CONFIG, formatNaira } from '@/src/config/site';
-import { LAGOS_LOCATIONS } from '@/src/data/lagosLocations';
-import { MENU_CATEGORIES, PORTFOLIO_CASE_STUDIES } from '@/src/data/menusAndEvents';
+import { resolveHubDesignSystem } from '@/src/data/lagosLocations';
+import { MENU_CATEGORIES } from '@/src/data/menusAndEvents';
+import { getHubDesignSystemConfig } from '@/src/lib/hubDesignSystems';
+import { buildLiveLocations, buildLivePortfolio } from '@/src/lib/liveCatalog';
 import { readServerStore } from '@/src/lib/serverStore';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +11,11 @@ export const dynamic = 'force-dynamic';
 function resolveRequestOrigin(req: NextRequest): string {
   const rawHost = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
   const proto = req.headers.get('x-forwarded-proto') === 'http' ? 'http' : 'https';
-  if (/^[a-z0-9.-]+(?::\d+)?$/i.test(rawHost) && !rawHost.startsWith('127.0.0.1') && !rawHost.startsWith('localhost')) {
+  if (
+    /^[a-z0-9.-]+(?::\d+)?$/i.test(rawHost) &&
+    !rawHost.startsWith('127.0.0.1') &&
+    !rawHost.startsWith('localhost')
+  ) {
     return `${proto}://${rawHost}`;
   }
   return SITE_CONFIG.siteUrl.replace(/\/+$/, '');
@@ -19,6 +25,15 @@ export async function GET(req: NextRequest) {
   const origin = resolveRequestOrigin(req);
   const store = readServerStore();
   const s = store.siteSettings;
+  const liveLocations = buildLiveLocations({
+    locationOverrides: store.locationOverrides,
+    customLocations: store.customLocations,
+    deletedLocationSlugs: store.deletedLocationSlugs,
+  });
+  const livePortfolio = buildLivePortfolio({
+    cmsPortfolio: store.portfolio,
+    deletedPortfolioIds: store.deletedPortfolioIds,
+  });
 
   const menuDetail = MENU_CATEGORIES.map((cat) => {
     const dishes = cat.dishes
@@ -27,40 +42,36 @@ export async function GET(req: NextRequest) {
     return `### ${cat.title}\n${cat.subtitle}\n${dishes}`;
   }).join('\n\n');
 
-  const portfolioDetail = PORTFOLIO_CASE_STUDIES.map(
-    (p) =>
-      `- **${p.title}** (${p.eventType}, ${p.locationName}, ${p.guestsServed} guests, ${p.serviceWindow}): ${p.outcomeQuote} Menu: ${p.menuHighlights.join(', ')}.`
-  ).join('\n');
+  const portfolioDetail = livePortfolio
+    .map(
+      (p) =>
+        `- **${p.title}** (${p.eventType}, ${p.locationName}, ${p.guestsServed} guests, ${p.serviceWindow}): ${p.outcomeQuote} Menu: ${p.menuHighlights.join(', ')}.`
+    )
+    .join('\n');
 
-  const locationsDetail = LAGOS_LOCATIONS.map((loc) => {
-    const ov = store.locationOverrides[loc.slug];
-    const name = ov?.name || loc.name;
-    const headline = ov?.heroHeadline || loc.heroHeadline;
-    const intro = ov?.localIntro || loc.localIntro;
-    const pkg = ov?.recommendedPackageName || loc.recommendedPackage.name;
-    const tier = ov?.recommendedTier || loc.recommendedPackage.tier;
-    const logistics = ov?.logisticsNote || loc.logisticsNote;
-    const faqQ = ov?.faqQuestion || loc.localFaq.question;
-    const faqA = ov?.faqAnswer || loc.localFaq.answer;
-
-    return [
-      `### ${name}, Lagos (${loc.cluster})`,
-      `- URL: ${origin}/catering/${loc.slug}`,
-      `- Headline: ${headline}`,
-      `- Summary: ${intro}`,
-      `- Recommended Package: ${pkg} (${tier} Tier)`,
-      `- Key Venues & Corridors: ${loc.landmarkVenues.join(', ')}`,
-      `- Dispatch & Gate Protocol: ${logistics}`,
-      `- Verified Client Outcome: "${loc.testimonial.quote}" — ${loc.testimonial.author} (${loc.testimonial.eventType})`,
-      `- FAQ: Q: ${faqQ} A: ${faqA}`,
-    ].join('\n');
-  }).join('\n\n');
+  const locationsDetail = liveLocations
+    .map((loc) => {
+      const styleCfg = getHubDesignSystemConfig(resolveHubDesignSystem(loc), loc.cluster);
+      return [
+        `### ${loc.name}, Lagos (${loc.cluster})`,
+        `- URL: ${origin}/catering/${loc.slug}`,
+        `- Design Classification System: ${styleCfg.name} (${styleCfg.classificationBasis})`,
+        `- Headline: ${loc.heroHeadline}`,
+        `- Summary: ${loc.localIntro}`,
+        `- Recommended Package: ${loc.recommendedPackage.name} (${loc.recommendedPackage.tier} Tier)`,
+        `- Key Venues & Corridors: ${loc.landmarkVenues.join(', ')}`,
+        `- Dispatch & Gate Protocol: ${loc.logisticsNote}`,
+        `- Verified Client Outcome: "${loc.testimonial.quote}" — ${loc.testimonial.author} (${loc.testimonial.eventType})`,
+        `- FAQ: Q: ${loc.localFaq.question} A: ${loc.localFaq.answer}`,
+      ].join('\n');
+    })
+    .join('\n\n');
 
   const doc = [
     `# ${s.brandName || SITE_CONFIG.brandName} — Complete Knowledge Base for Search & AI Engines`,
     '',
     `Canonical Root: ${origin}/`,
-    `26-Hub Directory: ${origin}/catering`,
+    `Lagos Hub Directory (${liveLocations.length} Hubs): ${origin}/catering`,
     `B2B Planner Portal: ${origin}/partners`,
     `Contact: WhatsApp/Phone ${s.phoneDisplay} | ${s.bookingsEmail} | ${s.corporateEmail}`,
     `Hours & Hubs: ${s.operatingHours} · ${s.dispatchHubs}`,
@@ -76,7 +87,7 @@ export async function GET(req: NextRequest) {
     '## Verified Lagos Event Portfolio',
     portfolioDetail,
     '',
-    '## All 26 Lagos Catering Neighborhood Pages',
+    `## All ${liveLocations.length} Lagos Catering Neighborhood Pages`,
     locationsDetail,
     '',
   ].join('\n');
@@ -85,7 +96,7 @@ export async function GET(req: NextRequest) {
     status: 200,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=300, s-maxage=600',
+      'Cache-Control': 'public, max-age=60, s-maxage=120',
     },
   });
 }

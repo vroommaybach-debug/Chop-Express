@@ -3,23 +3,36 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { SITE_CONFIG } from '@/src/config/site';
 import CityLandingClient from '@/src/components/CityLandingClient';
-import { LAGOS_LOCATIONS, getLocationBySlug } from '@/src/data/lagosLocations';
+import { LAGOS_LOCATIONS } from '@/src/data/lagosLocations';
+import { buildLiveLocations } from '@/src/lib/liveCatalog';
+import { readServerStore } from '@/src/lib/serverStore';
 import { buildLocationJsonLd, getCanonicalUrl, safeJsonLd } from '@/src/utils/seo';
 
 interface CityPageProps {
   params: Promise<{ citySlug: string }>;
 }
 
+export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return LAGOS_LOCATIONS.map((loc) => ({ citySlug: loc.slug }));
 }
 
+function getLiveLocationBySlug(slug: string) {
+  const store = readServerStore();
+  const liveLocations = buildLiveLocations({
+    locationOverrides: store.locationOverrides,
+    customLocations: store.customLocations,
+    deletedLocationSlugs: store.deletedLocationSlugs,
+  });
+  return liveLocations.find((loc) => loc.slug === slug);
+}
+
 export async function generateMetadata({ params }: CityPageProps): Promise<Metadata> {
   const { citySlug } = await params;
   const normalizedSlug = decodeURIComponent(citySlug).trim().toLowerCase();
-  const location = getLocationBySlug(normalizedSlug);
+  const location = getLiveLocationBySlug(normalizedSlug);
   if (!location) {
     return {
       title: 'Lagos Catering Area Not Found | Chop Express',
@@ -27,6 +40,11 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
   }
 
   const canonical = getCanonicalUrl(`/catering/${location.slug}`);
+  const ogImageUrl =
+    location.heroImageUrl && !location.heroImageUrl.startsWith('data:')
+      ? location.heroImageUrl
+      : SITE_CONFIG.ogImageUrl;
+
   return {
     title: location.seoTitle,
     description: location.seoDescription,
@@ -52,7 +70,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
       siteName: SITE_CONFIG.brandName,
       images: [
         {
-          url: SITE_CONFIG.ogImageUrl,
+          url: ogImageUrl,
           width: 1200,
           height: 800,
           alt: `${location.name} Event Catering by Chop Express`,
@@ -63,7 +81,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
       card: 'summary_large_image',
       title: location.seoTitle,
       description: location.seoDescription,
-      images: [SITE_CONFIG.ogImageUrl],
+      images: [ogImageUrl],
     },
   };
 }
@@ -71,7 +89,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 export default async function CityCateringPage({ params }: CityPageProps) {
   const { citySlug } = await params;
   const normalizedSlug = decodeURIComponent(citySlug).trim().toLowerCase();
-  const location = getLocationBySlug(normalizedSlug);
+  const location = getLiveLocationBySlug(normalizedSlug);
 
   if (!location) {
     notFound();

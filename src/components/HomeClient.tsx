@@ -73,6 +73,16 @@ export default function HomeClient() {
     setQuoteOpen(true);
   };
 
+  const dynamicMetrics = [
+    PROOF_METRICS[0],
+    PROOF_METRICS[1],
+    {
+      value: String(locations.length),
+      label: 'Lagos Dispatch Hubs',
+      detail: 'Island & Mainland Coverage',
+    },
+    PROOF_METRICS[3],
+  ];
   const currentPillar =
     ALIGNMENT_PILLARS.find((p) => p.id === activePillar) || ALIGNMENT_PILLARS[0];
   const heroVisual = getAssetForSlot('heroJollof', siteSettings.heroImageUrl);
@@ -160,7 +170,7 @@ export default function HomeClient() {
                   </Link>
                   <span aria-hidden="true">·</span>
                   <Link href="/catering" className="font-semibold text-[#FAF7F2] hover:text-[#F58220] hover:underline">
-                    22 more hubs
+                    {Math.max(0, locations.length - 4)} more hubs
                   </Link>
                 </div>
                 <span className="font-mono-tabular font-semibold text-[#F58220]">
@@ -175,7 +185,7 @@ export default function HomeClient() {
         <section className="adire-weave-light border-b border-[#191817]/10 bg-[#FAF7F2] py-7 sm:py-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              {PROOF_METRICS.map((metric, idx) => (
+              {dynamicMetrics.map((metric, idx) => (
                 <div
                   key={metric.label}
                   className="rounded-xl border border-[#191817]/10 bg-white p-3.5 transition-transform duration-200 hover:-translate-y-0.5 sm:p-5"
@@ -202,7 +212,7 @@ export default function HomeClient() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 font-mono-tabular text-[10px] font-semibold tracking-wider sm:gap-4 sm:px-6 sm:text-xs lg:px-8">
             <span>TASTE-BUD ALIGNED</span>
             <span aria-hidden="true" className="text-[#FAF7F2]/35">·</span>
-            <span>LAGOS WIDE · 26 HUBS</span>
+            <span>LAGOS WIDE · {locations.length} HUBS</span>
             <span aria-hidden="true" className="text-[#FAF7F2]/35">·</span>
             <span>ZERO COLD RICE</span>
             <span aria-hidden="true" className="text-[#FAF7F2]/35">·</span>
@@ -326,9 +336,9 @@ export default function HomeClient() {
                 </p>
                 <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#191817] sm:text-4xl [text-wrap:balance]">
                   <StylizedHeadline
-                    text="Dedicated logistics, estate clearance & hot-box dispatch across 26 Lagos hubs."
+                    text={`Dedicated logistics, estate clearance & hot-box dispatch across ${locations.length} Lagos hubs.`}
                     surface="light"
-                    highlightTerms={['26 Lagos hubs', 'hot-box dispatch']}
+                    highlightTerms={[`${locations.length} Lagos hubs`, 'hot-box dispatch']}
                   />
                 </h2>
               </div>
@@ -338,7 +348,7 @@ export default function HomeClient() {
                   href="/catering"
                   className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-[#191817]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#191817] transition-colors hover:border-[#F58220] sm:px-4 sm:py-2.5"
                 >
-                  All 26 Hubs
+                  All {locations.length} Hubs
                 </Link>
                 <Link
                   href="/partners"
@@ -403,13 +413,13 @@ export default function HomeClient() {
             <div className="mt-8 rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#191817]/10 pb-3">
                 <p className="text-xs font-semibold text-[#191817]">
-                  Complete Lagos 26-Hub Quick Directory
+                  Complete Lagos {locations.length}-Hub Quick Directory
                 </p>
                 <Link
                   href="/catering"
                   className="text-xs font-semibold text-[#C24D00] hover:underline"
                 >
-                  Open Interactive 26-Hub Finder
+                  Open Interactive {locations.length}-Hub Finder
                 </Link>
               </div>
               <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#57514B]">
