@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight, MapPin, Search } from 'lucide-react';
 import TopBar from './TopBar';
 import GlobalFooter from './GlobalFooter';
@@ -10,10 +11,12 @@ import StylizedHeadline from './StylizedHeadline';
 import { LOCATION_CLUSTERS, type LocationCluster } from '@/src/data/lagosLocations';
 import { useStorefront } from '@/src/context/StorefrontContext';
 
-export default function CateringHubClient() {
+function CateringHubInner() {
   const { locations, getLocationsByClusterLive } = useStorefront();
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
   const [activeCluster, setActiveCluster] = useState<'All' | LocationCluster>('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [quotePrefill, setQuotePrefill] = useState<QuotePrefill | undefined>(undefined);
 
@@ -41,6 +44,13 @@ export default function CateringHubClient() {
       <main>
         <section className="adire-weave-light border-b border-[#191817]/10 py-10 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-[11px] text-[#57514B] sm:text-xs">
+              <Link href="/" className="hover:text-[#C24D00] hover:underline">
+                Home
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-[#191817]">Lagos 26-Hub Directory</span>
+            </nav>
             <p className="text-[11px] font-semibold text-[#C24D00] sm:text-xs">
               Lagos-Wide Dispatch · {locations.length} Active Neighborhood Hubs
             </p>
@@ -122,7 +132,7 @@ export default function CateringHubClient() {
                       href={`/catering/${loc.slug}`}
                       className="inline-flex items-center gap-1 font-semibold text-[#C24D00] hover:underline underline-offset-4"
                     >
-                      View {loc.name} Page
+                      Catering in {loc.name}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                     <button
@@ -158,5 +168,19 @@ export default function CateringHubClient() {
         prefill={quotePrefill}
       />
     </div>
+  );
+}
+
+export default function CateringHubClient() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FAF7F2] px-6 py-20 text-center text-sm text-[#57514B]">
+          Loading Lagos 26-Hub Catering Directory...
+        </div>
+      }
+    >
+      <CateringHubInner />
+    </Suspense>
   );
 }

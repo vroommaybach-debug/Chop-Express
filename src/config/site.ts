@@ -12,6 +12,7 @@ export interface TierPricingConfig {
 
 function resolveSiteUrl(): string {
   const candidates = [
+    process.env.NEXT_PUBLIC_SITE_URL,
     process.env.APP_URL,
     process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -36,6 +37,7 @@ export const SITE_CONFIG = {
   brandTagline: 'Lagos Event Catering & Item 7 Mastery',
   logoUrl: '/assets/aistudio/chop-express-logo.png',
   logoDarkUrl: '/assets/aistudio/chop-express-logo-dark.png',
+  ogImageUrl: '/assets/og-chop-express.jpg',
   brandColors: {
     orange: '#F58220',
     orangeHover: '#E07010',

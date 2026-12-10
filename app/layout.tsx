@@ -28,7 +28,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 const DEFAULT_TITLE = 'Chop Express — Lagos Event Catering & Item 7 Mastery';
 const DEFAULT_DESCRIPTION =
-  'Premier Nigerian party and corporate catering in Lagos. Smoky Jollof, live small chops, and full food-affairs management across 26 Lagos neighborhoods.';
+  'Book Lagos party & corporate catering with smoky Party Jollof, live small chops & uniformed servers across 26 hubs. Get an instant quote.';
 
 const EXTENSION_GUARD_SCRIPT = `
 (function() {
@@ -74,6 +74,20 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.siteUrl),
   title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
+  keywords: [
+    'Lagos event catering',
+    'Item 7 catering Lagos',
+    'Party Jollof catering Nigeria',
+    'corporate catering Victoria Island',
+    'wedding catering Lekki Phase 1',
+    'small chops live station Lagos',
+    'Owambe catering Lagos',
+    'Chop Express Lagos',
+  ],
+  authors: [{ name: SITE_CONFIG.brandName, url: SITE_CONFIG.siteUrl }],
+  creator: SITE_CONFIG.brandName,
+  publisher: SITE_CONFIG.brandName,
+  category: 'Catering & Food Service',
   icons: {
     icon: SITE_CONFIG.logoUrl,
     apple: SITE_CONFIG.logoUrl,
@@ -81,18 +95,30 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   openGraph: {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
     type: 'website',
     locale: 'en_NG',
+    url: '/',
     siteName: SITE_CONFIG.brandName,
     images: [
       {
-        url: SITE_CONFIG.logoUrl,
-        width: 410,
-        height: 240,
-        alt: `${SITE_CONFIG.brandName} brand mark`,
+        url: SITE_CONFIG.ogImageUrl,
+        width: 1200,
+        height: 800,
+        alt: 'Steaming Nigerian Smoky Party Jollof & Party Catering by Chop Express Lagos',
       },
     ],
   },
@@ -100,7 +126,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    images: [SITE_CONFIG.logoUrl],
+    images: [SITE_CONFIG.ogImageUrl],
   },
 };
 
@@ -112,6 +138,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <head>
+        <link
+          rel="search"
+          type="application/opensearchdescription+xml"
+          title="Chop Express Lagos Catering"
+          href="/opensearch.xml"
+        />
+        <link rel="alternate" type="text/plain" title="Chop Express AI Index" href="/llms.txt" />
         <script dangerouslySetInnerHTML={{ __html: EXTENSION_GUARD_SCRIPT }} />
       </head>
       <body suppressHydrationWarning className="bg-[#FAF7F2] text-[#191817] antialiased">

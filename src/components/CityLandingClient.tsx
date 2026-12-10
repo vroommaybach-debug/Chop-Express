@@ -65,6 +65,19 @@ function CityLandingInner({ location: initialLocation }: CityLandingClientProps)
             <div className="grid items-stretch gap-7 sm:gap-10 lg:grid-cols-12">
               <div className="flex flex-col justify-between gap-5 sm:gap-6 lg:col-span-6">
                 <div>
+                  {!adMode && (
+                    <nav aria-label="Breadcrumb" className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#57514B] sm:text-xs">
+                      <Link href="/" className="hover:text-[#C24D00] hover:underline">
+                        Home
+                      </Link>
+                      <span aria-hidden="true">/</span>
+                      <Link href="/catering" className="hover:text-[#C24D00] hover:underline">
+                        Lagos 26-Hub Directory
+                      </Link>
+                      <span aria-hidden="true">/</span>
+                      <span className="font-semibold text-[#191817]">{location.name}</span>
+                    </nav>
+                  )}
                   <div className="text-[11px] font-semibold text-[#C24D00] sm:text-xs">
                     <span>{location.cluster}</span>
                     <span aria-hidden="true"> · </span>
@@ -267,6 +280,13 @@ function CityLandingInner({ location: initialLocation }: CityLandingClientProps)
                     Catering in {sib.name}
                   </Link>
                 ))}
+                <Link
+                  href="/catering"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#191817]/20 bg-[#191817] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#F58220] hover:text-[#191817]"
+                >
+                  View All 26 Lagos Hubs
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </div>
           </section>

@@ -59,7 +59,7 @@ const PROOF_METRICS = [
 ];
 
 export default function HomeClient() {
-  const { siteSettings, getAssetForSlot, getLocationsByClusterLive } = useStorefront();
+  const { siteSettings, locations, getAssetForSlot, getLocationsByClusterLive } = useStorefront();
 
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [quotePrefill, setQuotePrefill] = useState<QuotePrefill | undefined>(undefined);
@@ -141,10 +141,28 @@ export default function HomeClient() {
               </div>
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3.5 text-[11px] text-[#C5BCB2] sm:mt-10 sm:gap-4 sm:pt-5 sm:text-xs">
-                <span>
-                  Direct Dispatch: Lekki Phase 1 · Victoria Island · Ikeja GRA · Surulere · 22
-                  more hubs
-                </span>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <span>Direct Dispatch:</span>
+                  <Link href="/catering/lekki-phase-1" className="hover:text-[#F58220] hover:underline">
+                    Lekki Phase 1
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href="/catering/victoria-island" className="hover:text-[#F58220] hover:underline">
+                    Victoria Island
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href="/catering/ikeja-gra" className="hover:text-[#F58220] hover:underline">
+                    Ikeja GRA
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href="/catering/surulere" className="hover:text-[#F58220] hover:underline">
+                    Surulere
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href="/catering" className="font-semibold text-[#FAF7F2] hover:text-[#F58220] hover:underline">
+                    22 more hubs
+                  </Link>
+                </div>
                 <span className="font-mono-tabular font-semibold text-[#F58220]">
                   ITEM 7 OG · LAGOS
                 </span>
@@ -379,6 +397,33 @@ export default function HomeClient() {
                   </p>
                 </Link>
               ))}
+            </div>
+
+            {/* Complete 26-Hub Crawlable Main-Body Index */}
+            <div className="mt-8 rounded-2xl border border-[#191817]/10 bg-white p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#191817]/10 pb-3">
+                <p className="text-xs font-semibold text-[#191817]">
+                  Complete Lagos 26-Hub Quick Directory
+                </p>
+                <Link
+                  href="/catering"
+                  className="text-xs font-semibold text-[#C24D00] hover:underline"
+                >
+                  Open Interactive 26-Hub Finder
+                </Link>
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-[#57514B]">
+                {locations.map((loc) => (
+                  <li key={loc.slug}>
+                    <Link
+                      href={`/catering/${loc.slug}`}
+                      className="transition-colors hover:text-[#C24D00] hover:underline underline-offset-4"
+                    >
+                      {loc.name} Catering
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
